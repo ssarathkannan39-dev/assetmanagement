@@ -14,6 +14,7 @@ const emptyForm = {
   purchaseDate: '',
   purchaseCost: '',
   vendor: '',
+  vendorId: null,
   warrantyExpiry: '',
   location: '',
   notes: '',
@@ -30,6 +31,20 @@ export default function AssetForm() {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [vendors, setVendors] = useState([]);
+  const [vendorLoadMessage, setVendorLoadMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    client.get('/vendors')
+      .then(({ data }) => {
+        if (active) setVendors(data.data || []);
+      })
+      .catch((err) => {
+        if (active) setVendorLoadMessage(err.response?.status === 403 ? 'Vendor module is disabled; enter a vendor name instead.' : 'Vendor directory could not be loaded.');
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -46,6 +61,7 @@ export default function AssetForm() {
           purchaseDate: toDateInput(a.purchaseDate),
           purchaseCost: a.purchaseCost ?? '',
           vendor: a.vendor || '',
+          vendorId: a.vendorId?._id || a.vendorId || null,
           warrantyExpiry: toDateInput(a.warrantyExpiry),
           location: a.location || '',
           notes: a.notes || '',
@@ -135,7 +151,24 @@ export default function AssetForm() {
 
           <div>
             <label className="label">Vendor</label>
-            <input className="input" value={form.vendor} onChange={update('vendor')} placeholder="Apple Store" />
+            <input className="input" value={form.vendor} onChange={(event) => setForm((current) => ({ ...current, vendor: event.target.value, vendorId: null }))} placeholder="Apple Store" />
+            {vendorLoadMessage && <p className="mt-1 text-xs text-muted">{vendorLoadMessage}</p>}
+          </div>
+
+          <div>
+            <label className="label">Vendor directory record (optional)</label>
+            <select
+              className="input"
+              value={form.vendorId || ''}
+              onChange={(event) => {
+                const vendor = vendors.find((item) => item._id === event.target.value);
+                setForm((current) => ({ ...current, vendorId: event.target.value || null, vendor: vendor?.name || current.vendor }));
+              }}
+            >
+              <option value="">Use vendor name only</option>
+              {form.vendorId && !vendors.some((item) => item._id === form.vendorId) && <option value={form.vendorId}>{form.vendor || 'Current vendor'}</option>}
+              {vendors.map((vendor) => <option key={vendor._id} value={vendor._id}>{vendor.name}</option>)}
+            </select>
           </div>
 
           <div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -22,6 +22,12 @@ const statusColors = {
 
 const formatNumber = (value) => new Intl.NumberFormat().format(value || 0);
 
+const describeRequestFailure = (label, error) => {
+  const status = error?.response?.status;
+  const reason = error?.response?.data?.message || 'request failed';
+  return `${label}${status ? ` (${status})` : ''}: ${reason}`;
+};
+
 const getGreeting = (date = new Date()) => {
   const hour = date.getHours();
 
@@ -44,29 +50,50 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [summary, setSummary] = useState(null);
   const [activity, setActivity] = useState([]);
+  const [warrantyReminders, setWarrantyReminders] = useState([]);
   const [requirementsSummary, setRequirementsSummary] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const load = () => Promise.all([
-    api.get('/dashboard/summary'),
-    api.get('/dashboard/activity', { params: { limit: 8 } }),
-    api.get('/requirements/summary'),
-  ])
-    .then(([summaryRes, activityRes, requirementRes]) => {
-      setSummary(summaryRes.data);
-      setActivity(activityRes.data?.data || []);
-      setRequirementsSummary(requirementRes.data || null);
-      setError('');
-    })
-    .catch((err) => setError(err.response?.data?.message || 'Dashboard data could not be loaded.'))
-    .finally(() => setLoading(false));
+  const load = useCallback(async () => {
+    const results = await Promise.allSettled([
+      api.get('/dashboard/summary'),
+      api.get('/dashboard/activity', { params: { limit: 8 } }),
+      api.get('/requirements/summary'),
+      api.get('/assets/warranty-reminders', { params: { days: 30 } }),
+    ]);
+
+    const failures = [];
+    const [summaryResult, activityResult, requirementsResult, warrantyResult] = results;
+    if (summaryResult.status === 'fulfilled') {
+      setSummary(summaryResult.value.data);
+    } else {
+      failures.push(describeRequestFailure('Dashboard summary', summaryResult.reason));
+    }
+    if (activityResult.status === 'fulfilled') {
+      setActivity(activityResult.value.data?.data || []);
+    } else {
+      failures.push(describeRequestFailure('Recent activity', activityResult.reason));
+    }
+    if (requirementsResult.status === 'fulfilled') {
+      setRequirementsSummary(requirementsResult.value.data || null);
+    } else {
+      failures.push(describeRequestFailure('Requirements summary', requirementsResult.reason));
+    }
+    if (warrantyResult.status === 'fulfilled') {
+      setWarrantyReminders(warrantyResult.value.data?.data || []);
+    } else {
+      failures.push(describeRequestFailure('Warranty reminders', warrantyResult.reason));
+    }
+    setError(failures.join(' '));
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     load();
     const timer = window.setInterval(load, 60000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [load]);
 
   const statuses = useMemo(() => Object.entries(summary?.byStatus || {}).map(([key, value]) => ({ key, label: statusLabels[key] || key, value, fill: statusColors[key] || '#64748b' })), [summary]);
   const categories = useMemo(() => Object.entries(summary?.byCategory || {}).slice(0, 7).map(([name, value]) => ({ name, value })), [summary]);
@@ -92,6 +119,11 @@ export default function Dashboard() {
       </div></div>
 
       <div className="dashboard-panel overflow-hidden"><PanelHeader title="Attention queue" detail="Items that may need action" action={<span className={`status-pill ${attentionCount ? 'status-pill-warn' : 'status-pill-ok'}`}>{attentionCount ? 'Review' : 'Clear'}</span>} /><div className="divide-y divide-line"><Link to="/assignments?status=overdue" className="attention-row"><span className="attention-icon attention-icon-red">!</span><span className="min-w-0 flex-1"><strong className="block text-sm text-ink">Overdue returns</strong><small className="text-xs text-muted">Assignments past their due date</small></span><b className="text-lg text-ink">{formatNumber(summary?.overdueAssignments)}</b></Link><Link to="/maintenance" className="attention-row"><span className="attention-icon attention-icon-amber">⌁</span><span className="min-w-0 flex-1"><strong className="block text-sm text-ink">Maintenance due</strong><small className="text-xs text-muted">Open and scheduled work orders</small></span><b className="text-lg text-ink">{formatNumber(summary?.maintenanceDue)}</b></Link><Link to="/licenses" className="attention-row"><span className="attention-icon attention-icon-blue">◷</span><span className="min-w-0 flex-1"><strong className="block text-sm text-ink">License portfolio</strong><small className="text-xs text-muted">Seats across all licenses</small></span><b className="text-lg text-ink">{formatNumber(summary?.totals?.licenses)}</b></Link></div><div className="bg-[#f8fafb] px-5 py-3 text-[11px] text-muted">Last checked at {lastUpdated}. Data refreshes every minute.</div></div>
+    </section>
+
+    <section className="dashboard-panel overflow-hidden">
+      <PanelHeader title="Warranty reminders" detail="Assets with coverage ending in the next 30 days" action={<Link to="/calendar?types=warranty" className="text-xs font-semibold text-accent hover:underline">Open calendar →</Link>} />
+      {warrantyReminders.length ? <div className="divide-y divide-line">{warrantyReminders.map((asset) => <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" key={asset._id}><div><strong className="text-sm text-ink">{asset.name}</strong><span className="ml-2 font-mono text-xs text-muted">{asset.assetTag}</span></div><div className="text-right text-xs text-muted">{asset.category} · expires {new Date(asset.warrantyExpiry).toLocaleDateString()}</div></div>)}</div> : <p className="px-5 py-5 text-sm text-muted">{loading ? 'Checking upcoming warranty dates…' : 'No warranties expire in the next 30 days.'}</p>}
     </section>
 
     <section className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(330px,0.65fr)]">

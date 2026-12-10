@@ -20,6 +20,12 @@ export function getAccessToken() {
   return accessToken;
 }
 
+function expireSession() {
+  setAccessToken(null);
+  localStorage.removeItem('assetrak_had_session');
+  window.dispatchEvent(new CustomEvent('auth:expired'));
+}
+
 client.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers = config.headers || {};
@@ -47,11 +53,12 @@ client.interceptors.response.use(
         setAccessToken(data.accessToken);
         original.headers = original.headers || {};
         original.headers.Authorization = `Bearer ${data.accessToken}`;
-        return client(original);
+        return client(original).catch((retryError) => {
+          if (retryError.response?.status === 401) expireSession();
+          return Promise.reject(retryError);
+        });
       } catch (refreshError) {
-        setAccessToken(null);
-        localStorage.removeItem('assetrak_had_session');
-        window.dispatchEvent(new CustomEvent('auth:expired'));
+        expireSession();
         return Promise.reject(refreshError);
       }
     }

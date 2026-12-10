@@ -1,7 +1,8 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useContext } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
-import AppLayout from './layouts/AppLayout.jsx';
+import AppLayout, { hasMenuAccess, ModuleAccessContext, moduleForAccessKey } from './layouts/AppLayout.jsx';
+import { ErrorBanner } from './components/Common.jsx';
 
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -19,6 +20,7 @@ const Licenses = lazy(() => import('./pages/Licenses.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const UserDashboard = lazy(() => import('./pages/UserDashboard.jsx'));
 const Users = lazy(() => import('./pages/Users.jsx'));
+const Institutions = lazy(() => import('./pages/Institutions.jsx'));
 const Reports = lazy(() => import('./pages/Reports.jsx'));
 const Requirements = lazy(() => import('./pages/Requirements.jsx'));
 const SuperDashboard = lazy(() => import('./pages/SuperDashboard.jsx'));
@@ -26,6 +28,11 @@ const RequestableItems = lazy(() => import('./pages/RequestableItems.jsx'));
 const ResourcePage = lazy(() => import('./pages/ResourcePage.jsx'));
 const Import = lazy(() => import('./pages/Import.jsx'));
 const Calendar = lazy(() => import('./pages/Calendar.jsx'));
+const ModuleSettings = lazy(() => import('./pages/ModuleSettings.jsx'));
+const OperationalModules = lazy(() => import('./pages/OperationalModules.jsx'));
+const ServiceWorkflows = lazy(() => import('./pages/ServiceWorkflows.jsx'));
+const QrLabels = lazy(() => import('./pages/QrLabels.jsx'));
+const ServiceTechnicianDashboard = lazy(() => import('./pages/ServiceTechnicianDashboard.jsx'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -44,15 +51,10 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function hasMenuAccess(user, accessKey) {
-  if (!user) return false;
-  if (user.role === 'superadmin') return true;
-  return Array.isArray(user.menuAccess) ? user.menuAccess.includes(accessKey) : false;
-}
-
-function MenuAccessRoute({ children, accessKey }) {
+function MenuAccessRoute({ children, accessKey, moduleOnly = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
+  const enabledModules = useContext(ModuleAccessContext);
 
   if (loading) {
     return (
@@ -66,7 +68,13 @@ function MenuAccessRoute({ children, accessKey }) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (!hasMenuAccess(user, accessKey)) {
+  if (!moduleOnly && !hasMenuAccess(user, accessKey)) {
+    return <Navigate to="/" replace />;
+  }
+  if (accessKey !== 'module-settings' && !enabledModules) {
+    return <div className="flex min-h-64 items-center justify-center text-sm text-muted">Loading module access…</div>;
+  }
+  if (accessKey !== 'module-settings' && !enabledModules.has(moduleForAccessKey(accessKey))) {
     return <Navigate to="/" replace />;
   }
 
@@ -89,6 +97,7 @@ function PublicOnlyRoute({ children }) {
 
 function HomeRoute() {
   const { user } = useAuth();
+  if (user?.role === 'service_technician') return <Navigate to="/service-dashboard" replace />;
   if (user?.role === 'asset_user') return <Navigate to="/my-assets" replace />;
   return <Dashboard />;
 }
@@ -114,9 +123,20 @@ function NotFound() {
 }
 
 export default function App() {
+  const { bootstrapError, clearBootstrapError } = useAuth();
+
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-accent">Loading workspace...</div>}>
-      <Routes>
+    <>
+      {bootstrapError && (
+        <div className="fixed inset-x-0 top-3 z-[100] mx-auto flex max-w-xl items-start gap-2 px-4">
+          <div className="flex-1"><ErrorBanner message={bootstrapError} /></div>
+          <button type="button" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" onClick={clearBootstrapError}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-sm text-accent">Loading workspace...</div>}>
+        <Routes>
       <Route
         path="/login"
         element={
@@ -134,10 +154,12 @@ export default function App() {
         }
       >
         <Route index element={<HomeRoute />} />
+        <Route path="service-dashboard" element={<MenuAccessRoute accessKey="service-dashboard"><ServiceTechnicianDashboard /></MenuAccessRoute>} />
         <Route path="assets" element={<MenuAccessRoute accessKey="all-assets"><Assets /></MenuAccessRoute>} />
+        <Route path="qr-labels" element={<MenuAccessRoute accessKey="qr-labels"><QrLabels /></MenuAccessRoute>} />
         <Route path="assets/new" element={<MenuAccessRoute accessKey="add-asset"><AssetForm /></MenuAccessRoute>} />
         <Route path="assets/:id/edit" element={<MenuAccessRoute accessKey="add-asset"><AssetForm /></MenuAccessRoute>} />
-        <Route path="assets/:id" element={<ProtectedRoute><AssetDetail /></ProtectedRoute>} />
+        <Route path="assets/:id" element={<MenuAccessRoute accessKey="all-assets" moduleOnly><AssetDetail /></MenuAccessRoute>} />
         <Route path="assignments" element={<MenuAccessRoute accessKey="assignments"><Assignments /></MenuAccessRoute>} />
         <Route path="maintenance" element={<MenuAccessRoute accessKey="maintenance"><Maintenance /></MenuAccessRoute>} />
         <Route path="accessories" element={<MenuAccessRoute accessKey="accessories"><Accessories /></MenuAccessRoute>} />
@@ -145,9 +167,10 @@ export default function App() {
         <Route path="licenses" element={<MenuAccessRoute accessKey="licenses"><Licenses /></MenuAccessRoute>} />
         <Route path="profile" element={<Profile />} />
         <Route path="users" element={<MenuAccessRoute accessKey="all-users"><Users /></MenuAccessRoute>} />
+        <Route path="institutions" element={<MenuAccessRoute accessKey="institutions"><Institutions /></MenuAccessRoute>} />
         <Route path="my-assets" element={<MenuAccessRoute accessKey="my-assets"><UserDashboard /></MenuAccessRoute>} />
         <Route path="requestable-items" element={<MenuAccessRoute accessKey="requestable-items"><RequestableItems /></MenuAccessRoute>} />
-        <Route path="super-dashboard" element={<SuperOnlyRoute />} />
+        <Route path="super-dashboard" element={<MenuAccessRoute accessKey="super-dashboard"><SuperOnlyRoute /></MenuAccessRoute>} />
         <Route path="reports" element={<MenuAccessRoute accessKey="reports"><Reports /></MenuAccessRoute>} />
         <Route path="requirements" element={<MenuAccessRoute accessKey="requirements"><Requirements /></MenuAccessRoute>} />
         <Route path="audit-log" element={<MenuAccessRoute accessKey="audit-log"><AuditLog /></MenuAccessRoute>} />
@@ -157,9 +180,22 @@ export default function App() {
         <Route path="kits" element={<MenuAccessRoute accessKey="kits"><ResourcePage kind="kits" /></MenuAccessRoute>} />
         <Route path="import" element={<MenuAccessRoute accessKey="import"><Import /></MenuAccessRoute>} />
         <Route path="calendar" element={<MenuAccessRoute accessKey="calendar"><Calendar /></MenuAccessRoute>} />
+        <Route path="module-settings" element={<MenuAccessRoute accessKey="module-settings"><ModuleSettings /></MenuAccessRoute>} />
+        <Route path="vendors" element={<MenuAccessRoute accessKey="vendors"><OperationalModules kind="vendors" /></MenuAccessRoute>} />
+        <Route path="approvals" element={<MenuAccessRoute accessKey="approvals"><OperationalModules kind="approvals" /></MenuAccessRoute>} />
+        <Route path="tickets" element={<MenuAccessRoute accessKey="tickets"><OperationalModules kind="tickets" /></MenuAccessRoute>} />
+        <Route path="endpoints" element={<MenuAccessRoute accessKey="endpoint-inventory"><OperationalModules kind="endpoints" /></MenuAccessRoute>} />
+        <Route path="setup" element={<MenuAccessRoute accessKey="setup-config"><OperationalModules kind="setup" /></MenuAccessRoute>} />
+        <Route path="tasks" element={<MenuAccessRoute accessKey="tasks"><ServiceWorkflows kind="tasks" /></MenuAccessRoute>} />
+        <Route path="problems" element={<MenuAccessRoute accessKey="problems"><ServiceWorkflows kind="problems" /></MenuAccessRoute>} />
+        <Route path="changes" element={<MenuAccessRoute accessKey="changes"><ServiceWorkflows kind="changes" /></MenuAccessRoute>} />
+        <Route path="releases" element={<MenuAccessRoute accessKey="releases"><ServiceWorkflows kind="releases" /></MenuAccessRoute>} />
+        <Route path="knowledge" element={<MenuAccessRoute accessKey="knowledge-base"><ServiceWorkflows kind="knowledge-base" /></MenuAccessRoute>} />
+        <Route path="deployments" element={<MenuAccessRoute accessKey="deployment-tracking"><ServiceWorkflows kind="deployment-tracking" /></MenuAccessRoute>} />
       </Route>
       <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

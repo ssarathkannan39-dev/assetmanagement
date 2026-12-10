@@ -6,24 +6,37 @@ const SESSION_HINT_KEY = 'assetrak_had_session';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  // If we've never had a session in this browser, skip straight to "logged out"
-  // instead of firing a refresh request that we already know will 401.
+  const [institutions, setInstitutions] = useState([]);
+  const [bootstrapError, setBootstrapError] = useState('');
   const [loading, setLoading] = useState(() => localStorage.getItem(SESSION_HINT_KEY) === '1');
-  // Prevents a duplicate /auth/refresh call from React 18 StrictMode's
-  // intentional double-invoke of effects in development.
   const bootstrapped = useRef(false);
 
-  const bootstrap = useCallback(async () => {
+  const bootstrap = useCallback(async () => {  
+    setBootstrapError('');
+    let data;
     try {
-      const { data } = await client.post('/auth/refresh');
-      setAccessToken(data.accessToken);
-      setUser(data.user);
-      localStorage.setItem(SESSION_HINT_KEY, '1');
-    } catch {
-      // No valid session (first visit, or the refresh cookie expired) -
-      // this is an expected, silent path, not an error condition to surface.
+      ({ data } = await client.post('/auth/refresh'));
+    } catch (error) {
+      setAccessToken(null);
       setUser(null);
+      setInstitutions([]);
       localStorage.removeItem(SESSION_HINT_KEY);
+      if (error.response?.status !== 401) {
+        setBootstrapError('Unable to verify your session. Check your connection and sign in again.');
+      }
+      setLoading(false);
+      return;
+    }
+
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    localStorage.setItem(SESSION_HINT_KEY, '1');
+    try {
+      const institutionList = await client.get('/auth/institutions');
+      setInstitutions(institutionList.data.institutions || []);
+    } catch {
+      setInstitutions([]);
+      setBootstrapError('Your session is active, but the institution list could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -32,9 +45,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
-
-    // Only ping /auth/refresh if this browser has logged in before -
-    // otherwise there's no cookie to check and we'd just get a guaranteed 401.
+    
     if (localStorage.getItem(SESSION_HINT_KEY) === '1') {
       bootstrap();
     } else {
@@ -43,17 +54,30 @@ export function AuthProvider({ children }) {
 
     const onExpired = () => {
       setUser(null);
-      localStorage.removeItem(SESSION_HINT_KEY);    
+      setInstitutions([]);
+      localStorage.removeItem(SESSION_HINT_KEY);
     };
     window.addEventListener('auth:expired', onExpired);
     return () => window.removeEventListener('auth:expired', onExpired);
   }, [bootstrap]);
 
-  const login = useCallback(async (email, password) => {
-    const { data } = await client.post('/auth/login', { email: email.trim(), password });
+  const login = useCallback(async (email, password, institutionId = null) => {
+    setBootstrapError('');
+    const { data } = await client.post('/auth/login', { email: email.trim(), password, institutionId });
     setAccessToken(data.accessToken);
     setUser(data.user);
+    const institutionList = await client.get('/auth/institutions');
+    setInstitutions(institutionList.data.institutions || []);
     localStorage.setItem(SESSION_HINT_KEY, '1');
+    return data.user;
+  }, []);
+
+  const switchInstitution = useCallback(async (institutionId) => {
+    const { data } = await client.post('/auth/switch-institution', { institutionId });
+    setAccessToken(data.accessToken);
+    setUser(data.user);
+    const institutionList = await client.get('/auth/institutions');
+    setInstitutions(institutionList.data.institutions || []);
     return data.user;
   }, []);
 
@@ -63,14 +87,18 @@ export function AuthProvider({ children }) {
     } finally {
       setAccessToken(null);
       setUser(null);
+      setInstitutions([]);
+      setBootstrapError('');
       localStorage.removeItem(SESSION_HINT_KEY);
     }
   }, []);
 
   const updateUser = useCallback((nextUser) => setUser(nextUser), []);
 
+  const clearBootstrapError = useCallback(() => setBootstrapError(''), []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, institutions, loading, bootstrapError, clearBootstrapError, login, logout, switchInstitution, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
