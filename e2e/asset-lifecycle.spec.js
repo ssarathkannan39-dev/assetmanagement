@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test';
 test('admin signs in, completes asset CRUD, and signs out at desktop and mobile widths', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login');
-  await page.getByLabel('Work email').fill('browser-admin@test.invalid');
+  await page.getByLabel('Work email').fill('browser-lifecycle-admin@test.invalid');
   await page.getByLabel('Password', { exact: true }).fill('BrowserTest!234');
   await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('heading', { name: /Browser Test Admin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Browser Lifecycle Admin/ })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: /Browser Test Admin/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Browser Lifecycle Admin/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Toggle navigation' }).click();
   await expect(page.getByRole('link', { name: 'Asset Inventory' })).toBeVisible();
@@ -33,9 +33,10 @@ test('admin signs in, completes asset CRUD, and signs out at desktop and mobile 
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.locator('body')).toHaveJSProperty('scrollWidth', 768);
   await page.setViewportSize({ width: 1280, height: 900 });
+  const updatedAssetRow = page.getByRole('row').filter({ hasText: 'E2E Updated Laptop' });
   page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('button', { name: 'Delete' }).click();
-  await expect(page.getByText('No assets found')).toBeVisible();
+  await updatedAssetRow.getByRole('button', { name: 'Delete' }).click();
+  await expect(updatedAssetRow).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in to Asset Manager' })).toBeVisible();

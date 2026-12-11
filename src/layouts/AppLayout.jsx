@@ -10,6 +10,7 @@ const MENU = [
   { key: 'dashboard', label: 'Dashboard', icon: '⌂', to: '/', end: true },
   { key: 'service-dashboard', label: 'Service Technician Dashboard', icon: '⚒', to: '/service-dashboard' },
   { key: 'calendar', label: 'Calendar', icon: '▦', to: '/calendar' },
+  { key: 'messages', label: 'Messages', icon: '✉', to: '/messages' },
   { key: 'super-dashboard', label: 'Super dashboard', icon: '✦', to: '/super-dashboard' },
   // { key: 'requirements', label: 'Requirements', icon: '✓', to: '/requirements' },
   {
@@ -24,16 +25,16 @@ const MENU = [
       { key: 'pending-assets', label: 'Pending', to: '/assets?status=in_maintenance' },
       { key: 'undeployable-assets', label: 'Un-deployable', to: '/assets?status=lost' },
       { key: 'byod-assets', label: 'BYOD', to: '/assets?status=byod' },
-      { key: 'archived-assets', label: 'Archived', to: '/assets?status=retired' },
+      { key: 'archived-assets', label: 'Archived', to: '/assets?status=archived' },
       { key: 'requestable-assets', label: 'Requestable', to: '/requestable-items' },
-      { key: 'audit-due', label: 'Due for Audit', to: '/audit-log' },
+      { key: 'audit-due', label: 'Due for Audit', to: '/asset-audits' },
       { key: 'checkin-due', label: 'Due for Checkin', to: '/assignments?status=overdue' },
       { key: 'scan-asset', label: 'Scan Asset Tag', to: '/scan' },
       { key: 'quick-scan-checkin', label: 'Quick Scan Checkin', to: '/scan' },
-      { key: 'bulk-checkout', label: 'Bulk Checkout', to: '/assignments' },
+      { key: 'bulk-checkout', label: 'Bulk Checkout', to: '/assignments?mode=bulk' },
       { key: 'requested-assets', label: 'Requested', to: '/my-assets?tab=requested' },
       { key: 'deleted-assets', label: 'Deleted', to: '/assets?status=deleted' },
-      { key: 'scanner-audit', label: 'Scanner Bulk Audit', to: '/audit-log' },
+      { key: 'scanner-audit', label: 'Scanner Bulk Audit', to: '/asset-audits' },
       { key: 'qr-labels', label: 'Printable QR Labels', to: '/qr-labels' },
     ],
   },
@@ -101,13 +102,13 @@ const ACCESS_MODULE_KEYS = {
   'archived-assets': 'assets',
   'requestable-assets': 'requestable-items',
   'audit-due': 'audit-log',
+  'scanner-audit': 'audit-log',
   'checkin-due': 'assignments',
   'scan-asset': 'assets',
   'quick-scan-checkin': 'assets',
   'bulk-checkout': 'assignments',
   'requested-assets': 'my-assets',
   'deleted-assets': 'assets',
-  'scanner-audit': 'audit-log',
   'qr-labels': 'assets',
   'all-users': 'people',
   'my-profile': 'people',
@@ -118,6 +119,7 @@ const ACCESS_MODULE_KEYS = {
   licenses: 'inventory',
   components: 'inventory',
   kits: 'inventory',
+  messages: 'dashboard',
 };
 
 export const moduleForAccessKey = (accessKey) => ACCESS_MODULE_KEYS[accessKey] || accessKey;
@@ -125,6 +127,7 @@ export const moduleForAccessKey = (accessKey) => ACCESS_MODULE_KEYS[accessKey] |
 export const DEFAULT_ROLE_ACCESS = {
   superadmin: MENU.flatMap((item) => item.children ? [item.key, ...item.children.map((child) => child.key)] : [item.key]),
   admin: ['dashboard', 'calendar', 'requirements', 'assets', 'all-assets', 'deployed-assets', 'ready-assets', 'pending-assets', 'undeployable-assets', 'byod-assets', 'archived-assets', 'requestable-assets', 'audit-due', 'checkin-due', 'add-asset', 'scan-asset', 'quick-scan-checkin', 'bulk-checkout', 'requested-assets', 'deleted-assets', 'scanner-audit', 'qr-labels', 'assignments', 'maintenance', 'inventory', 'accessories', 'consumables', 'licenses', 'documents', 'components', 'kits', 'vendors', 'endpoint-inventory', 'approvals', 'tickets', 'tasks', 'problems', 'changes', 'releases', 'knowledge-base', 'deployment-tracking', 'setup-config', 'reports', 'people', 'all-users', 'institutions', 'my-profile', 'audit-log', 'import', 'my-assets', 'requestable-items'],
+  auditor: ['dashboard', 'assets', 'all-assets', 'audit-due', 'scanner-audit', 'audit-log', 'my-profile'],
   service_technician: ['service-dashboard', 'maintenance', 'tickets', 'tasks', 'problems', 'changes', 'releases', 'knowledge-base', 'my-profile'],
   asset_user: ['dashboard', 'calendar', 'my-assets', 'requestable-items', 'documents', 'profile', 'approvals', 'tickets', 'tasks', 'changes', 'knowledge-base'],
 };
@@ -140,7 +143,7 @@ const ADDED_MODULE_ACCESS = {
 
 const getMenuAccessSet = (user) => {
   const access = Array.isArray(user?.menuAccess) && user.menuAccess.length ? user.menuAccess : DEFAULT_ROLE_ACCESS[user?.role] || [];
-  return new Set([...access, ...(ADDED_MODULE_ACCESS[user?.role] || [])]);
+  return new Set([...access, ...(ADDED_MODULE_ACCESS[user?.role] || []), 'messages']);
 };
 
 export const hasMenuAccess = (user, accessKey) => {
@@ -164,7 +167,7 @@ const getVisibleMenu = (user, enabledModules) => {
     return enabledModules.has(moduleKey);
   };
   return MENU.filter((item) => {
-    if (item.key !== 'module-settings' && item.key !== 'service-dashboard' && enabledModules && (!enabledModules.has(item.key) || item.requires?.some((key) => !enabledModules.has(key)))) return false;
+    if (item.key !== 'module-settings' && item.key !== 'service-dashboard' && enabledModules && (!enabledModules.has(moduleForAccessKey(item.key)) || item.requires?.some((key) => !enabledModules.has(key)))) return false;
     if (isSuperadmin) return true;
     if (item.children) {
       const children = item.children.filter((child) => allowed.has(child.key) && isChildModuleEnabled(item.key, child.key));

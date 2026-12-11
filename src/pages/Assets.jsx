@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import StatusChip from '../components/StatusChip.jsx';
 import { Spinner, ErrorBanner, EmptyState } from '../components/Common.jsx';
 
 const CATEGORIES = ['Laptop', 'Desktop', 'Monitor', 'Phone', 'Tablet', 'Server', 'Networking', 'Peripheral', 'Software License', 'Other'];
-const STATUSES = ['available', 'assigned', 'in_maintenance', 'retired', 'lost', 'byod', 'deleted'];
+const STATUSES = ['available', 'assigned', 'in_maintenance', 'retired', 'lost', 'byod', 'archived', 'deleted'];
 
 export default function Assets() {
   const [searchParams] = useSearchParams();
@@ -39,8 +40,17 @@ export default function Assets() {
   );
 
   const remove = async (asset) => {
-    if (!window.confirm(`Delete ${asset.name}? This cannot be undone.`)) return;
+    if (!window.confirm(`Move ${asset.name} to Deleted? You can restore it later.`)) return;
     try { await client.delete(`/assets/${asset._id}`); fetchAssets(pagination.page); } catch (err) { setError(err.response?.data?.message || 'Could not delete asset.'); }
+  };
+
+  const lifecycleAction = async (asset, action) => {
+    try {
+      await client.post(`/assets/${asset._id}/${action}`);
+      fetchAssets(pagination.page);
+    } catch (err) {
+      setError(err.response?.data?.message || `Could not ${action} asset.`);
+    }
   };
 
   const clone = async (asset) => {
@@ -122,7 +132,7 @@ export default function Assets() {
             </thead>
             <tbody>
               {items.map((a) => (
-                <tr key={a._id} className="border-b border-line last:border-0 hover:bg-panel2/60 transition-colors">
+                <DetailTableRow key={a._id} record={a} title="Asset details" className="border-b border-line last:border-0 hover:bg-panel2/60 transition-colors">
                   <td className="px-4 py-3">
                     <Link to={`/assets/${a._id}`} className="font-mono text-accent hover:underline">
                       {a.assetTag}
@@ -137,11 +147,20 @@ export default function Assets() {
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       <Link to={`/assets/${a._id}/edit`} className="btn-outline px-2 py-1 text-[10px]">Edit</Link>
-                      <button onClick={() => clone(a)} className="btn-outline px-2 py-1 text-[10px]">Clone</button>
-                      <button onClick={() => remove(a)} className="rounded border border-red-200 px-2 py-1 text-[10px] text-red-500 hover:bg-red-50">Delete</button>
+                      {a.status === 'deleted' ? (
+                        <button onClick={() => lifecycleAction(a, 'restore')} className="btn-outline px-2 py-1 text-[10px]">Restore</button>
+                      ) : a.status === 'archived' ? (
+                        <button onClick={() => lifecycleAction(a, 'unarchive')} className="btn-outline px-2 py-1 text-[10px]">Unarchive</button>
+                      ) : (
+                        <>
+                          <button onClick={() => clone(a)} className="btn-outline px-2 py-1 text-[10px]">Clone</button>
+                          <button onClick={() => lifecycleAction(a, 'archive')} className="btn-outline px-2 py-1 text-[10px]">Archive</button>
+                          <button onClick={() => remove(a)} className="rounded border border-red-200 px-2 py-1 text-[10px] text-red-500 hover:bg-red-50">Delete</button>
+                        </>
+                      )}
                     </div>
                   </td>
-                </tr>
+                </DetailTableRow>
               ))}
             </tbody>
           </table>

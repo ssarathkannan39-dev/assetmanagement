@@ -21,6 +21,31 @@ const TYPE_MODULES = {
   vulnerabilities: 'endpoint-inventory',
   logs: 'audit-log',
 };
+
+function readBlobText(blob) {
+  if (typeof blob.text === 'function') return blob.text();
+  if (typeof FileReader === 'undefined') return Promise.resolve('');
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => resolve('');
+    reader.readAsText(blob);
+  });
+}
+
+async function downloadErrorMessage(error) {
+  let data = error.response?.data;
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    const body = await readBlobText(data);
+    try {
+      data = JSON.parse(body);
+    } catch {
+      return '';
+    }
+  }
+  return typeof data?.message === 'string' ? data.message : '';
+}
+
 export default function Reports() {
   const [data, setData] = useState(null);
   const [availableTypes, setAvailableTypes] = useState([]);
@@ -41,7 +66,8 @@ export default function Reports() {
       const response = await client.get('/reports/download', { params: { type }, responseType: 'blob' });
       const url = URL.createObjectURL(response.data); const link = document.createElement('a'); link.href = url; link.download = `assetrak-${type}-report.csv`; link.click(); URL.revokeObjectURL(url);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || `Could not download ${type} report.`);
+      const message = await downloadErrorMessage(requestError);
+      setError(message || `Could not download ${type} report.`);
     }
   };
   return <div className="space-y-6">

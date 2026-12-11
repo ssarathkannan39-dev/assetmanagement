@@ -1,8 +1,10 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { EmptyState, ErrorBanner, Spinner } from '../components/Common.jsx';
 import { ModuleAccessContext } from '../layouts/AppLayout.jsx';
+import IntegrationCredentialModal from '../components/IntegrationCredentialModal.jsx';
 
 const WORKFLOWS = {
   tasks: {
@@ -73,6 +75,7 @@ export default function ServiceWorkflows({ kind }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [callbackCredential, setCallbackCredential] = useState(null);
   const canManage = ['service_technician', 'admin', 'superadmin'].includes(user?.role);
   const canCreate = canManage || (kind === 'changes' && user?.role === 'asset_user');
 
@@ -140,6 +143,15 @@ export default function ServiceWorkflows({ kind }) {
     }
   };
 
+  const issueCallbackCredential = async (record) => {
+    try {
+      const { data } = await api.post(`/deployments/${record._id}/callback-credential`);
+      setCallbackCredential({ ...data, endpoint: '/api/deployment-callbacks/status' });
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Could not issue deployment callback credentials.');
+    }
+  };
+
   return (
     <div className="space-y-5">
       <header>
@@ -175,19 +187,20 @@ export default function ServiceWorkflows({ kind }) {
           <table className="data-table w-full min-w-[850px] text-left">
             <thead><tr><th>Title</th><th>Status</th><th>Priority</th><th>Owner</th><th>Due</th><th>Details</th>{canManage && <th>Update</th>}</tr></thead>
             <tbody>{rows.map((record) => (
-              <tr key={record._id}>
+              <DetailTableRow key={record._id} record={record} title={`${SINGULAR_LABELS[kind] || definition.title} details`}>
                 <td className="font-semibold">{record.title}<div className="max-w-sm truncate text-xs font-normal text-muted">{record.description}</div></td>
                 <td>{record.status.replaceAll('_', ' ')}</td>
                 <td>{record.priority}</td>
                 <td>{record.assignee?.name || record.requestedBy?.name || '—'}</td>
                 <td>{record.dueAt ? new Date(record.dueAt).toLocaleString() : '—'}</td>
                 <td className="max-w-xs text-xs text-muted">{record.body || record.rootCause || record.version || record.environment || record.impact || '—'}</td>
-                {canManage && <td>{kind === 'changes' && record.status === 'pending_approval' ? <span className="text-xs text-muted">Approval pending</span> : <select className="input text-xs" value={record.status} onChange={(event) => updateStatus(record, event.target.value)}>{definition.statuses.filter((status) => kind !== 'changes' || !['pending_approval', 'approved', 'rejected'].includes(status)).map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>}</td>}
-              </tr>
+                {canManage && <td>{kind === 'changes' && record.status === 'pending_approval' ? <span className="text-xs text-muted">Approval pending</span> : <select className="input text-xs" value={record.status} onChange={(event) => updateStatus(record, event.target.value)}>{definition.statuses.filter((status) => kind !== 'changes' || !['pending_approval', 'approved', 'rejected'].includes(status)).map((status) => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select>}{kind === 'deployment-tracking' && <button type="button" className="mt-2 text-xs text-accent" onClick={() => issueCallbackCredential(record)}>Issue callback credential</button>}</td>}
+              </DetailTableRow>
             ))}</tbody>
           </table>
         ) : <EmptyState title={`No ${definition.title.toLowerCase()} yet`} subtitle="Create a record to start tracking this workflow." />}
       </section>
+      {kind === 'deployment-tracking' && <IntegrationCredentialModal title="Deployment status callback credential" credential={callbackCredential} onClose={() => setCallbackCredential(null)} />}
     </div>
   );
 }

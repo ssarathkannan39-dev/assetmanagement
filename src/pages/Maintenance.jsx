@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import MaintenanceStatusBadge from '../components/MaintenanceStatusBadge.jsx';
 import MaintenanceModal from '../components/MaintenanceModal.jsx';
 
@@ -191,7 +192,7 @@ export default function Maintenance() {
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={row._id} className="hover:bg-white/5">
+                <DetailTableRow key={row._id} record={row} title="Maintenance details" className="hover:bg-white/5">
                   <td className="px-4 py-3 text-white">
                     <div className="font-medium">{row.asset?.name || '—'}</div>
                     <div className="text-xs text-muted">{row.asset?.assetTag}</div>
@@ -221,7 +222,7 @@ export default function Maintenance() {
                     <button onClick={() => clone(row)} className="ml-2 border border-white/10 px-3 py-1 text-[10px] text-muted hover:text-white">Clone</button>
                     <button onClick={() => remove(row)} className="ml-2 border border-red-500/30 px-3 py-1 text-[10px] text-red-400 hover:bg-red-500/10">Delete</button>
                   </td>
-                </tr>
+                </DetailTableRow>
               ))
             )}
           </tbody>

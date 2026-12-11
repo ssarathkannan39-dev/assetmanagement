@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { EmptyState, ErrorBanner, Spinner } from '../components/Common.jsx';
 
 const COMPONENT_STATUSES = ['all', 'available', 'assigned', 'in_maintenance', 'retired'];
@@ -230,7 +231,7 @@ export default function ResourcePage({ kind }) {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item._id}>
+                  <DetailTableRow key={item._id} record={item} title={`${config.singular} details`}>
                     <td className="font-semibold text-ink">{item.name}</td>
                     {kind === 'components' ? (
                       <>
@@ -256,7 +257,7 @@ export default function ResourcePage({ kind }) {
                         <button type="button" onClick={() => remove(item._id)} className="text-xs text-red-600 hover:underline">Delete</button>
                       </div>
                     </td>
-                  </tr>
+                  </DetailTableRow>
                 ))}
               </tbody>
             </table>

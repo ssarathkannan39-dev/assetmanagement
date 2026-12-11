@@ -18,6 +18,20 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.{test,spec}.{js,jsx}'],
+    setupFiles: ['./src/test/setup.js'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/**/*.test.*', 'src/test/**', 'src/test-utils.jsx'],
+      reportsDirectory: './coverage',
+      reporter: ['text', 'lcov', 'json-summary'],
+      thresholds: {
+        branches: 80,
+        functions: 80,
+        lines: 80,
+        statements: 80,
+      },
+    },
   },
   configureServer: serveAssetDetailRoute,
   configurePreviewServer: serveAssetDetailRoute,

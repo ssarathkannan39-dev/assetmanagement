@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import client, { setAccessToken } from '../api/client.js';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 const SESSION_HINT_KEY = 'assetrak_had_session';
 
 export function AuthProvider({ children }) {

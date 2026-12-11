@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext.jsx';
 import AppLayout, { hasMenuAccess, ModuleAccessContext, moduleForAccessKey } from './layouts/AppLayout.jsx';
 import { ErrorBanner } from './components/Common.jsx';
+import { RecordDetailsProvider } from './context/RecordDetailsContext.jsx';
 
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -12,6 +13,7 @@ const AssetForm = lazy(() => import('./pages/AssetForm.jsx'));
 const Assignments = lazy(() => import('./pages/Assignments.jsx'));
 const Maintenance = lazy(() => import('./pages/Maintenance.jsx'));
 const AuditLog = lazy(() => import('./pages/AuditLog.jsx'));
+const AssetAudits = lazy(() => import('./pages/AssetAudits.jsx'));
 const Scan = lazy(() => import('./pages/Scan.jsx'));
 const Documents = lazy(() => import('./components/Documents.jsx'));
 const Accessories = lazy(() => import('./pages/Accessories.jsx'));
@@ -28,6 +30,7 @@ const RequestableItems = lazy(() => import('./pages/RequestableItems.jsx'));
 const ResourcePage = lazy(() => import('./pages/ResourcePage.jsx'));
 const Import = lazy(() => import('./pages/Import.jsx'));
 const Calendar = lazy(() => import('./pages/Calendar.jsx'));
+const Messages = lazy(() => import('./pages/Messages.jsx'));
 const ModuleSettings = lazy(() => import('./pages/ModuleSettings.jsx'));
 const OperationalModules = lazy(() => import('./pages/OperationalModules.jsx'));
 const ServiceWorkflows = lazy(() => import('./pages/ServiceWorkflows.jsx'));
@@ -71,10 +74,11 @@ function MenuAccessRoute({ children, accessKey, moduleOnly = false }) {
   if (!moduleOnly && !hasMenuAccess(user, accessKey)) {
     return <Navigate to="/" replace />;
   }
-  if (accessKey !== 'module-settings' && !enabledModules) {
+  const moduleAccessExempt = ['module-settings', 'service-dashboard'].includes(accessKey);
+  if (!moduleAccessExempt && !enabledModules) {
     return <div className="flex min-h-64 items-center justify-center text-sm text-muted">Loading module access…</div>;
   }
-  if (accessKey !== 'module-settings' && !enabledModules.has(moduleForAccessKey(accessKey))) {
+  if (!moduleAccessExempt && !enabledModules.has(moduleForAccessKey(accessKey))) {
     return <Navigate to="/" replace />;
   }
 
@@ -126,7 +130,8 @@ export default function App() {
   const { bootstrapError, clearBootstrapError } = useAuth();
 
   return (
-    <>
+    <RecordDetailsProvider>
+      <>
       {bootstrapError && (
         <div className="fixed inset-x-0 top-3 z-[100] mx-auto flex max-w-xl items-start gap-2 px-4">
           <div className="flex-1"><ErrorBanner message={bootstrapError} /></div>
@@ -174,12 +179,14 @@ export default function App() {
         <Route path="reports" element={<MenuAccessRoute accessKey="reports"><Reports /></MenuAccessRoute>} />
         <Route path="requirements" element={<MenuAccessRoute accessKey="requirements"><Requirements /></MenuAccessRoute>} />
         <Route path="audit-log" element={<MenuAccessRoute accessKey="audit-log"><AuditLog /></MenuAccessRoute>} />
+        <Route path="asset-audits" element={<MenuAccessRoute accessKey="audit-due"><AssetAudits /></MenuAccessRoute>} />
         <Route path="documents" element={<MenuAccessRoute accessKey="documents"><Documents /></MenuAccessRoute>} />
         <Route path="scan" element={<MenuAccessRoute accessKey="scan-asset"><Scan /></MenuAccessRoute>} />
         <Route path="components" element={<MenuAccessRoute accessKey="components"><ResourcePage kind="components" /></MenuAccessRoute>} />
         <Route path="kits" element={<MenuAccessRoute accessKey="kits"><ResourcePage kind="kits" /></MenuAccessRoute>} />
         <Route path="import" element={<MenuAccessRoute accessKey="import"><Import /></MenuAccessRoute>} />
         <Route path="calendar" element={<MenuAccessRoute accessKey="calendar"><Calendar /></MenuAccessRoute>} />
+        <Route path="messages" element={<MenuAccessRoute accessKey="messages"><Messages /></MenuAccessRoute>} />
         <Route path="module-settings" element={<MenuAccessRoute accessKey="module-settings"><ModuleSettings /></MenuAccessRoute>} />
         <Route path="vendors" element={<MenuAccessRoute accessKey="vendors"><OperationalModules kind="vendors" /></MenuAccessRoute>} />
         <Route path="approvals" element={<MenuAccessRoute accessKey="approvals"><OperationalModules kind="approvals" /></MenuAccessRoute>} />
@@ -196,6 +203,7 @@ export default function App() {
       <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-    </>
+      </>
+    </RecordDetailsProvider>
   );
 }

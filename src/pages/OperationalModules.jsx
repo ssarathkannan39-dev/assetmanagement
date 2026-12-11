@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { EmptyState, ErrorBanner, Spinner } from '../components/Common.jsx';
+import IntegrationCredentialModal from '../components/IntegrationCredentialModal.jsx';
 
 const ENDPOINT_SAMPLE = JSON.stringify([{
   hostname: 'WS-001',
@@ -124,7 +126,7 @@ function Vendors() {
       <section className="dashboard-panel overflow-x-auto">
         {loading ? <Spinner label="LOADING VENDORS" /> : vendors.length ? (
           <table className="data-table w-full min-w-[700px] text-left"><thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Phone</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody>
-            {vendors.map((vendor) => <tr key={vendor._id}><td className="font-semibold">{vendor.name}</td><td>{vendor.contactName || '—'}</td><td>{vendor.email || '—'}</td><td>{vendor.phone || '—'}</td><td>{vendor.status}</td><td className="text-right"><button className="mr-3 text-xs text-accent" onClick={() => edit(vendor)}>Edit</button><button className="text-xs text-red-600" onClick={() => remove(vendor)}>Delete</button></td></tr>)}
+            {vendors.map((vendor) => <DetailTableRow key={vendor._id} record={vendor} title="Vendor details"><td className="font-semibold">{vendor.name}</td><td>{vendor.contactName || '—'}</td><td>{vendor.email || '—'}</td><td>{vendor.phone || '—'}</td><td>{vendor.status}</td><td className="text-right"><button className="mr-3 text-xs text-accent" onClick={() => edit(vendor)}>Edit</button><button className="text-xs text-red-600" onClick={() => remove(vendor)}>Delete</button></td></DetailTableRow>)}
           </tbody></table>
         ) : <EmptyState title="No vendors yet" subtitle="Add a vendor to build the institution's supplier directory." />}
       </section>
@@ -197,7 +199,7 @@ function Approvals() {
           <table className="data-table w-full min-w-[800px] text-left"><thead><tr><th>Request</th><th>Requester</th><th>Type</th><th>Amount</th><th>Status</th><th>Review</th></tr></thead><tbody>
             {rows.map((row) => {
               const stage = row.approvalStages?.[row.currentStageIndex];
-              return <tr key={row._id}><td><strong>{row.title}</strong><div className="text-xs text-muted">{row.description || row.reviewNotes || ''}</div></td><td>{row.requestedBy?.name || 'You'}</td><td>{row.requestType}</td><td>{row.amount ?? '—'}</td><td>{row.status}{row.status === 'pending' && row.approvalStages?.length ? <div className="text-xs text-muted">Stage {row.currentStageIndex + 1} of {row.approvalStages.length}{stage?.role ? ` · ${stage.role}` : ''}</div> : null}</td><td>{canReview && row.status === 'pending' ? <div className="flex gap-2"><button className="text-xs text-emerald-700" onClick={() => review(row, 'approved')}>Approve</button><button className="text-xs text-red-600" onClick={() => review(row, 'rejected')}>Reject</button></div> : row.reviewedBy?.name || '—'}</td></tr>;
+              return <DetailTableRow key={row._id} record={row} title="Approval request details"><td><strong>{row.title}</strong><div className="text-xs text-muted">{row.description || row.reviewNotes || ''}</div></td><td>{row.requestedBy?.name || 'You'}</td><td>{row.requestType}</td><td>{row.amount ?? '—'}</td><td>{row.status}{row.status === 'pending' && row.approvalStages?.length ? <div className="text-xs text-muted">Stage {row.currentStageIndex + 1} of {row.approvalStages.length}{stage?.role ? ` · ${stage.role}` : ''}</div> : null}</td><td>{canReview && row.status === 'pending' ? <div className="flex gap-2"><button className="text-xs text-emerald-700" onClick={() => review(row, 'approved')}>Approve</button><button className="text-xs text-red-600" onClick={() => review(row, 'rejected')}>Reject</button></div> : row.reviewedBy?.name || '—'}</td></DetailTableRow>;
             })}
           </tbody></table>
         ) : <EmptyState title="No approval requests" subtitle="New requests will appear here for the requester and institution reviewers." />}
@@ -290,7 +292,7 @@ function Tickets() {
       <section className="dashboard-panel overflow-x-auto">
         {loading ? <Spinner label="LOADING TICKETS" /> : rows.length ? (
           <table className="data-table w-full min-w-[1000px] text-left"><thead><tr><th>Ticket</th><th>Requester</th><th>Priority</th><th>Status</th><th>Group</th><th>Response SLA</th><th>Resolution SLA</th><th>Actions</th></tr></thead><tbody>
-            {rows.map((ticket) => <tr key={ticket._id}><td><strong>{ticket.number} · {ticket.title}</strong><div className="text-xs text-muted">{ticket.category}</div></td><td>{ticket.requester?.name || 'You'}</td><td>{ticket.priority}</td><td>{ticket.status.replace('_', ' ')}</td><td>{ticket.supportGroup || '—'}</td><td>{slaState(ticket.responseDueAt, ticket.firstResponseAt)}</td><td>{slaState(ticket.resolutionDueAt, ticket.resolvedAt)}</td><td>{canManage ? <div className="flex flex-col gap-1"><select className="input text-xs" value={ticket.status} onChange={(event) => updateStatus(ticket, event.target.value)}>{['open', 'in_progress', 'waiting', 'resolved', 'closed'].map((status) => <option key={status} value={status}>{status.replace('_', ' ')}</option>)}</select><button className="text-left text-xs text-accent" onClick={() => addComment(ticket)}>Add response</button></div> : ticket.comments?.length ? `${ticket.comments.length} response(s)` : '—'}</td></tr>)}
+            {rows.map((ticket) => <DetailTableRow key={ticket._id} record={ticket} title="Ticket details"><td><strong>{ticket.number} · {ticket.title}</strong><div className="text-xs text-muted">{ticket.category}</div></td><td>{ticket.requester?.name || 'You'}</td><td>{ticket.priority}</td><td>{ticket.status.replace('_', ' ')}</td><td>{ticket.supportGroup || '—'}</td><td>{slaState(ticket.responseDueAt, ticket.firstResponseAt)}</td><td>{slaState(ticket.resolutionDueAt, ticket.resolvedAt)}</td><td>{canManage ? <div className="flex flex-col gap-1"><select className="input text-xs" value={ticket.status} onChange={(event) => updateStatus(ticket, event.target.value)}>{['open', 'in_progress', 'waiting', 'resolved', 'closed'].map((status) => <option key={status} value={status}>{status.replace('_', ' ')}</option>)}</select><button className="text-left text-xs text-accent" onClick={() => addComment(ticket)}>Add response</button></div> : ticket.comments?.length ? `${ticket.comments.length} response(s)` : '—'}</td></DetailTableRow>)}
           </tbody></table>
         ) : <EmptyState title="No tickets yet" subtitle="Create a support ticket to begin tracking work and SLA performance." />}
       </section>
@@ -305,6 +307,7 @@ function Endpoints() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [credential, setCredential] = useState(null);
   const load = useCallback(async () => {
     setLoading(true);
     try {
@@ -369,29 +372,49 @@ function Endpoints() {
     link.click();
     URL.revokeObjectURL(link.href);
   };
+  const issueCollectorCredential = async (endpoint) => {
+    try {
+      const { data } = await api.post(`/endpoints/${endpoint._id}/collector-credential`);
+      setCredential({ ...data, endpoint: '/api/endpoint-collector/snapshot' });
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not issue collector credentials.');
+    }
+  };
+  const revokeCollectorCredential = async (endpoint) => {
+    if (!window.confirm(`Revoke the collector credential for ${endpoint.hostname}?`)) return;
+    try {
+      await api.delete(`/endpoints/${endpoint._id}/collector-credential`);
+      setMessage(`Collector credential revoked for ${endpoint.hostname}.`);
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not revoke collector credentials.');
+    }
+  };
 
   return (
     <div className="space-y-5">
-      <header><div className="dashboard-eyebrow">Inventory / endpoints</div><h1 className="mt-2 text-3xl font-semibold text-ink">Endpoint inventory</h1><p className="mt-1 text-sm text-muted">Import-only device, installed-software, and patch-compliance records. No agent or remote management is enabled.</p></header>
+      <header><div className="dashboard-eyebrow">Inventory / endpoints</div><h1 className="mt-2 text-3xl font-semibold text-ink">Endpoint inventory</h1><p className="mt-1 text-sm text-muted">Manual snapshots or signed, inventory-only collector snapshots. No remote commands or software installation are supported.</p></header>
       <ErrorBanner message={error} />{message && <p className="text-sm text-emerald-700">{message}</p>}
       <div className="grid gap-5 lg:grid-cols-2">
         <form onSubmit={submitJson} className="card space-y-3 p-5"><div className="flex items-center justify-between"><strong>Import JSON</strong><button type="button" className="text-xs text-accent" onClick={downloadTemplate}>CSV template</button></div><textarea className="input min-h-56 font-mono text-xs" value={value} onChange={(event) => setValue(event.target.value)} /><p className="text-xs text-muted">Import up to 500 records. Each record requires a hostname and serial number; software may be a JSON array.</p><div className="flex flex-wrap items-center justify-between gap-2"><label className="btn-outline cursor-pointer text-xs">Choose CSV<input type="file" accept=".csv,text/csv" className="sr-only" onChange={uploadCsv} /></label><button className="btn-primary text-xs" disabled={saving}>{saving ? 'Importing…' : 'Import JSON records'}</button></div></form>
-        <section className="card p-5"><h2 className="font-semibold text-ink">Import rules</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted"><li>Only manually supplied/imported records are stored.</li><li>Serial numbers must be unique within the institution.</li><li>Patch status is a supplied snapshot, not live telemetry.</li><li>No commands, agent enrollment, or device deployment actions exist.</li></ul></section>
+        <section className="card p-5"><h2 className="font-semibold text-ink">Collector rules</h2><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted"><li>Collector credentials are generated per endpoint and shown once.</li><li>Snapshots are HMAC-signed and can update inventory fields only.</li><li>Serial numbers must match the enrolled endpoint.</li><li>No remote commands, software installation, or vulnerability scans are supported.</li></ul></section>
       </div>
       <section className="dashboard-panel overflow-x-auto">
         {loading ? <Spinner label="LOADING ENDPOINTS" /> : rows.length ? (
-          <table className="data-table w-full min-w-[900px] text-left"><thead><tr><th>Hostname</th><th>Serial</th><th>Operating system</th><th>Patch level</th><th>Compliance</th><th>Installed software</th><th>Open findings</th><th>Last seen</th></tr></thead><tbody>
-            {rows.map((row) => <tr key={row._id}><td className="font-semibold">{row.hostname}</td><td>{row.serialNumber}</td><td>{[row.operatingSystem, row.osVersion].filter(Boolean).join(' ') || '—'}</td><td>{row.patchLevel || '—'}</td><td>{row.patchStatus.replace('_', ' ')}</td><td>{row.software?.length || 0}</td><td>{row.vulnerabilities?.filter((item) => item.status !== 'remediated').length || 0}</td><td>{row.lastSeenAt ? new Date(row.lastSeenAt).toLocaleDateString() : '—'}</td></tr>)}
+          <table className="data-table w-full min-w-[1100px] text-left"><thead><tr><th>Hostname</th><th>Serial</th><th>Operating system</th><th>Patch level</th><th>Compliance</th><th>Installed software</th><th>Open findings</th><th>Source / last seen</th><th>Collector</th></tr></thead><tbody>
+            {rows.map((row) => <DetailTableRow key={row._id} record={row} title="Endpoint details"><td className="font-semibold">{row.hostname}</td><td>{row.serialNumber}</td><td>{[row.operatingSystem, row.osVersion].filter(Boolean).join(' ') || '—'}</td><td>{row.patchLevel || '—'}</td><td>{row.patchStatus.replace('_', ' ')}</td><td>{row.software?.length || 0}</td><td>{row.vulnerabilities?.filter((item) => item.status !== 'remediated').length || 0}</td><td>{row.source === 'collector' ? 'Signed collector' : 'Manual import'}<div className="text-xs text-muted">{row.lastSeenAt ? new Date(row.lastSeenAt).toLocaleDateString() : '—'}</div></td><td><div className="flex flex-col items-start gap-1"><button className="text-xs text-accent" onClick={() => issueCollectorCredential(row)}>{row.collectorEnabled ? 'Rotate credential' : 'Issue credential'}</button>{row.collectorEnabled && <button className="text-xs text-red-600" onClick={() => revokeCollectorCredential(row)}>Revoke</button>}</div></td></DetailTableRow>)}
           </tbody></table>
         ) : <EmptyState title="No endpoint records" subtitle="Import a CSV or JSON snapshot to populate endpoint inventory." />}
       </section>
+      <IntegrationCredentialModal title="Signed endpoint collector credential" credential={credential} onClose={() => setCredential(null)} />
     </div>
   );
 }
 
 function Setup() {
   const [config, setConfig] = useState({});
-  const [form, setForm] = useState({ ticketCategories: '', supportGroups: '', slaRules: '[]', businessHours: '{"timezone":"Asia/Kolkata","workingDays":[1,2,3,4,5],"startTime":"09:00","endTime":"17:00","holidays":[]}', templates: '[]', automationRules: '[]', approvalPolicies: '[]' });
+  const [form, setForm] = useState({ auditIntervalDays: 90, ticketCategories: '', supportGroups: '', slaRules: '[]', businessHours: '{"timezone":"Asia/Kolkata","workingDays":[1,2,3,4,5],"startTime":"09:00","endTime":"17:00","holidays":[]}', templates: '[]', automationRules: '[]', approvalPolicies: '[]' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -403,6 +426,7 @@ function Setup() {
       const current = data.configuration || {};
       setConfig(current);
       setForm({
+        auditIntervalDays: current.auditIntervalDays || 90,
         ticketCategories: (current.ticketCategories || []).join('\n'),
         supportGroups: (current.supportGroups || []).join('\n'),
         slaRules: JSON.stringify(current.slaRules || [], null, 2),
@@ -426,6 +450,7 @@ function Setup() {
     setMessage('');
     try {
       const payload = {
+        auditIntervalDays: Number(form.auditIntervalDays),
         ticketCategories: form.ticketCategories.split('\n').map((item) => item.trim()).filter(Boolean),
         supportGroups: form.supportGroups.split('\n').map((item) => item.trim()).filter(Boolean),
         slaRules: JSON.parse(form.slaRules),
@@ -455,6 +480,7 @@ function Setup() {
       <header><div className="dashboard-eyebrow">Settings / service setup</div><h1 className="mt-2 text-3xl font-semibold text-ink">Service setup</h1><p className="mt-1 text-sm text-muted">Configure institution-specific categories, support groups, SLAs, templates, approval routing, and safe automation rules.</p></header>
       <ErrorBanner message={error} />{message && <p className="text-sm text-emerald-700">{message}</p>}
       {loading ? <Spinner label="LOADING CONFIGURATION" /> : <form onSubmit={save} className="card space-y-5 p-5">
+        <label className="label block max-w-xs">Asset audit interval (days)<input className="input mt-2" type="number" min="1" max="3650" required value={form.auditIntervalDays} onChange={(event) => setForm({ ...form, auditIntervalDays: event.target.value })} /><span className="mt-1 block text-xs font-normal text-muted">Default is 90 days (quarterly); individual assets can override their next due date.</span></label>
         <label className="label">Ticket categories <span className="font-normal text-muted">(one per line)</span><textarea className="input mt-2 min-h-24" value={form.ticketCategories} onChange={(event) => setForm({ ...form, ticketCategories: event.target.value })} /></label>
         <label className="label">Support groups <span className="font-normal text-muted">(one per line)</span><textarea className="input mt-2 min-h-24" value={form.supportGroups} onChange={(event) => setForm({ ...form, supportGroups: event.target.value })} /></label>
         <div className="grid gap-5 lg:grid-cols-2">{jsonFields.map(([key, label, placeholder]) => <label key={key} className="label">{label}<textarea className="input mt-2 min-h-40 font-mono text-xs" value={form[key]} placeholder={placeholder} onChange={(event) => setForm({ ...form, [key]: event.target.value })} /><span className="mt-1 block text-xs font-normal text-muted">JSON {key === 'businessHours' ? 'object' : 'array'}. Available fields and enum values are validated by the API.</span></label>)}</div>

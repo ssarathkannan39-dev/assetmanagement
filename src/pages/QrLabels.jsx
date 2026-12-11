@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { EmptyState, ErrorBanner, Spinner } from '../components/Common.jsx';
 
 export default function QrLabels() {
@@ -49,7 +50,7 @@ export default function QrLabels() {
         <>
           <section className="dashboard-panel overflow-x-auto print:hidden">
             <table className="data-table w-full min-w-[600px] text-left"><thead><tr><th>Select</th><th>Asset tag</th><th>Name</th><th>Category</th></tr></thead><tbody>
-              {assets.map((asset) => <tr key={asset._id}><td><input type="checkbox" checked={selected.some((item) => item._id === asset._id)} onChange={() => toggle(asset)} aria-label={`Select ${asset.assetTag}`} /></td><td className="font-mono">{asset.assetTag}</td><td>{asset.name}</td><td>{asset.category}</td></tr>)}
+              {assets.map((asset) => <DetailTableRow key={asset._id} record={asset} title="Asset details"><td><input type="checkbox" checked={selected.some((item) => item._id === asset._id)} onChange={() => toggle(asset)} aria-label={`Select ${asset.assetTag}`} /></td><td className="font-mono">{asset.assetTag}</td><td>{asset.name}</td><td>{asset.category}</td></DetailTableRow>)}
             </tbody></table>
           </section>
           {pagination.pages > 1 && <div className="flex items-center justify-center gap-3 text-sm text-muted print:hidden"><button className="btn-outline text-xs" disabled={pagination.page <= 1} onClick={() => load(pagination.page - 1)}>Previous</button><span>Page {pagination.page} of {pagination.pages}</span><button className="btn-outline text-xs" disabled={pagination.page >= pagination.pages} onClick={() => load(pagination.page + 1)}>Next</button></div>}

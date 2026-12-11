@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import client from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { Spinner, ErrorBanner, EmptyState } from '../components/Common.jsx';
 
 const ACTIONS = ['create', 'update', 'delete', 'assign', 'return', 'maintenance_add', 'maintenance_update', 'login', 'login_failed', 'logout'];
@@ -72,12 +73,12 @@ export default function AuditLog() {
               </thead>
               <tbody>   
                 {items.map((log) => (
-                  <tr key={log._id} className="border-b border-line last:border-0 hover:bg-panel2/60 transition-colors">
+                  <DetailTableRow key={log._id} record={log} title="Audit log entry" className="border-b border-line last:border-0 hover:bg-panel2/60 transition-colors">
                     <td className="px-4 py-3 text-muted font-mono text-xs">{fmtDateTime(log.createdAt)}</td>
                     <td className={`px-4 py-3 font-mono text-xs uppercase ${ACTION_COLORS[log.action] || 'text-muted'}`}>{log.action.replace(/_/g, ' ')}</td>
                     <td className="px-4 py-3 text-zinc-100">{log.entityType}{log.entityLabel ? ` — ${log.entityLabel}` : ''}</td>
                     <td className="px-4 py-3 text-muted">{log.performedBy?.name || log.performedBy?.email || 'system'}</td>
-                  </tr>
+                  </DetailTableRow>
                 ))}
               </tbody>
             </table>

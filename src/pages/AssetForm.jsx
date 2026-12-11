@@ -16,6 +16,7 @@ const emptyForm = {
   vendor: '',
   vendorId: null,
   warrantyExpiry: '',
+  nextAuditAt: '',
   location: '',
   notes: '',
 };
@@ -63,6 +64,7 @@ export default function AssetForm() {
           vendor: a.vendor || '',
           vendorId: a.vendorId?._id || a.vendorId || null,
           warrantyExpiry: toDateInput(a.warrantyExpiry),
+          nextAuditAt: toDateInput(a.nextAuditAt),
           location: a.location || '',
           notes: a.notes || '',
         });
@@ -83,6 +85,7 @@ export default function AssetForm() {
       purchaseCost: form.purchaseCost === '' ? undefined : Number(form.purchaseCost),
       purchaseDate: form.purchaseDate ? new Date(form.purchaseDate).toISOString() : undefined,
       warrantyExpiry: form.warrantyExpiry ? new Date(form.warrantyExpiry).toISOString() : undefined,
+      nextAuditAt: form.nextAuditAt ? new Date(form.nextAuditAt).toISOString() : null,
     };
     // strip empty optional strings so zod optional() doesn't choke on ''
     Object.keys(payload).forEach((k) => {
@@ -184,6 +187,12 @@ export default function AssetForm() {
           <div>
             <label className="label">Warranty Expiry</label>
             <input className="input" type="date" value={form.warrantyExpiry} onChange={update('warrantyExpiry')} />
+          </div>
+
+          <div>
+            <label className="label">Next Audit Date Override</label>
+            <input className="input" type="date" value={form.nextAuditAt} onChange={update('nextAuditAt')} />
+            <p className="mt-1 text-xs text-muted">Leave blank to use the institution&apos;s quarterly schedule.</p>
           </div>
 
           <div className="col-span-2">

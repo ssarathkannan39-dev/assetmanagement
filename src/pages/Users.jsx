@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../api/client.js';
+import DetailTableRow from '../components/DetailTableRow.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
@@ -325,7 +326,7 @@ export default function Users() {
                   const canManageAccount = currentUser?.role === 'superadmin'
                     || (currentUser?.role === 'admin' && user.role === 'asset_user');
                   return (
-                    <tr key={userId} className="border-b border-slate-200 bg-white hover:bg-slate-50">
+                    <DetailTableRow key={userId} record={user} title="User details" className="border-b border-slate-200 bg-white hover:bg-slate-50">
                       <td className="border-b border-slate-200 px-3 py-3 align-middle text-slate-700">{username}</td>
                       <td className="border-b border-slate-200 px-3 py-3 align-middle text-slate-700">{user.name || '—'}</td>
                       <td className="border-b border-slate-200 px-3 py-3 align-middle text-slate-700">{user.title || '—'}</td>
@@ -361,7 +362,7 @@ export default function Users() {
                           ) : <span className="text-xs text-slate-400">—</span>}
                         </div>
                       </td>
-                    </tr>
+                    </DetailTableRow>
                   );
                 })
               )}
