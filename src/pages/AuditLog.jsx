@@ -3,7 +3,7 @@ import client from '../api/client.js';
 import DetailTableRow from '../components/DetailTableRow.jsx';
 import { Spinner, ErrorBanner, EmptyState } from '../components/Common.jsx';
 
-const ACTIONS = ['create', 'update', 'delete', 'assign', 'return', 'maintenance_add', 'maintenance_update', 'login', 'login_failed', 'logout'];
+const ACTIONS = ['create', 'update', 'delete', 'assign', 'return', 'accept', 'maintenance_add', 'maintenance_update', 'login', 'login_failed', 'logout', 'backup_create', 'backup_verify'];
 const fmtDateTime = (d) => new Date(d).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const ACTION_COLORS = {
@@ -12,6 +12,7 @@ const ACTION_COLORS = {
   delete: 'text-red-400',
   assign: 'text-accent2',
   return: 'text-mint',
+  accept: 'text-mint',
   maintenance_add: 'text-accent',
   maintenance_update: 'text-accent',
   login: 'text-muted',

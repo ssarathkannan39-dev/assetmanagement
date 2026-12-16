@@ -4,9 +4,7 @@ import client from '../api/client.js';
 import DetailTableRow from '../components/DetailTableRow.jsx';
 import StatusChip from '../components/StatusChip.jsx';
 import { Spinner, ErrorBanner, EmptyState } from '../components/Common.jsx';
-
-const CATEGORIES = ['Laptop', 'Desktop', 'Monitor', 'Phone', 'Tablet', 'Server', 'Networking', 'Peripheral', 'Software License', 'Other'];
-const STATUSES = ['available', 'assigned', 'in_maintenance', 'retired', 'lost', 'byod', 'archived', 'deleted'];
+import { ASSET_STATUSES, DEFAULT_ASSET_CATEGORIES, getAssetStatusLabel } from '../utils/assetSettings.js';
 
 export default function Assets() {
   const [searchParams] = useSearchParams();
@@ -17,6 +15,8 @@ export default function Assets() {
   const [status, setStatus] = useState(() => searchParams.get('status') || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const [settings, setSettings] = useState({ assetCategories: DEFAULT_ASSET_CATEGORIES, assetStatusLabels: [] });
 
   const fetchAssets = useCallback(
     (page = 1) => {
@@ -59,6 +59,7 @@ export default function Assets() {
         name: `${asset.name} (copy)`, category: asset.category, brand: asset.brand,
         model: asset.model, purchaseCost: asset.purchaseCost, vendor: asset.vendor,
         warrantyExpiry: asset.warrantyExpiry, location: asset.location, notes: asset.notes,
+        customFields: asset.customFields || {},
       };
       await client.post('/assets', payload);
       fetchAssets(pagination.page);
@@ -68,6 +69,18 @@ export default function Assets() {
   useEffect(() => {
     setStatus(searchParams.get('status') || '');
   }, [searchParams]);
+
+  useEffect(() => {
+    client.get('/assets/configuration')
+      .then(({ data }) => {
+        const configuration = data.configuration || {};
+        setSettings({
+          assetCategories: configuration.assetCategories?.length ? configuration.assetCategories : DEFAULT_ASSET_CATEGORIES,
+          assetStatusLabels: configuration.assetStatusLabels || [],
+        });
+      })
+      .catch((err) => setSettingsError(err.response?.data?.message || 'Could not load asset settings.'));
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => fetchAssets(1), 300);
@@ -93,19 +106,19 @@ export default function Assets() {
         />
         <select className="input max-w-[180px]" value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">All Categories</option>
-          {CATEGORIES.map((c) => (
+          {settings.assetCategories.map((c) => (
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
         <select className="input max-w-[180px]" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All Statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+          {ASSET_STATUSES.map((s) => (
+            <option key={s} value={s}>{getAssetStatusLabel(s, settings.assetStatusLabels)}</option>
           ))}
         </select>
       </div>
 
-      <ErrorBanner message={error} />
+      <ErrorBanner message={[settingsError, error].filter(Boolean).join(' ')} />
 
       {loading ? (
         <Spinner label="LOADING ASSETS" />
@@ -141,7 +154,7 @@ export default function Assets() {
                   <td className="px-4 py-3 text-zinc-100">{a.name}</td>
                   <td className="px-4 py-3 text-muted">{a.category}</td>
                   <td className="px-4 py-3 text-muted">{a.institution?.name || a.institution?.code || '—'}</td>
-                  <td className="px-4 py-3"><StatusChip status={a.status} /></td>
+                  <td className="px-4 py-3"><StatusChip status={a.status} label={getAssetStatusLabel(a.status, settings.assetStatusLabels)} /></td>
                   <td className="px-4 py-3 text-muted">{a.location || '—'}</td>
                   <td className="px-4 py-3 text-muted font-mono text-xs">{a.serialNumber || '—'}</td>
                   <td className="px-4 py-3 text-right">

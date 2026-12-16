@@ -61,9 +61,9 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, [bootstrap]);
 
-  const login = useCallback(async (email, password, institutionId = null) => {
+  const login = useCallback(async (email, password, institutionId = null, authSource = 'local') => {
     setBootstrapError('');
-    const { data } = await client.post('/auth/login', { email: email.trim(), password, institutionId });
+    const { data } = await client.post('/auth/login', { email: email.trim(), password, institutionId, authSource });
     setAccessToken(data.accessToken);
     setUser(data.user);
     const institutionList = await client.get('/auth/institutions');

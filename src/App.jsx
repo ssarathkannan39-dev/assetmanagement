@@ -36,6 +36,13 @@ const OperationalModules = lazy(() => import('./pages/OperationalModules.jsx'));
 const ServiceWorkflows = lazy(() => import('./pages/ServiceWorkflows.jsx'));
 const QrLabels = lazy(() => import('./pages/QrLabels.jsx'));
 const ServiceTechnicianDashboard = lazy(() => import('./pages/ServiceTechnicianDashboard.jsx'));
+const AssetSettings = lazy(() => import('./pages/AssetSettings.jsx'));
+const AdminSettings = lazy(() => import('./pages/AdminSettings.jsx'));
+const UnacceptedItems = lazy(() => import('./pages/UnacceptedItems.jsx'));
+const LoginAttempts = lazy(() => import('./pages/LoginAttempts.jsx'));
+const AdminTools = lazy(() => import('./pages/AdminTools.jsx'));
+const PermissionGroups = lazy(() => import('./pages/PermissionGroups.jsx'));
+const ApiTokens = lazy(() => import('./pages/ApiTokens.jsx'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -99,10 +106,44 @@ function PublicOnlyRoute({ children }) {
   return user ? <Navigate to="/" replace /> : children;
 }
 
+export const resolveHomeDashboard = (user, enabledModules) => {
+  if (user?.role === 'service_technician') return '/service-dashboard';
+  if (user?.role === 'asset_user') {
+    return hasMenuAccess(user, 'my-assets') && enabledModules?.has('my-assets') ? '/my-assets' : null;
+  }
+  if (['admin', 'superadmin'].includes(user?.role)) return null;
+  if (
+    user?.institution?.generalSettings?.defaultDashboard === 'personal'
+    && hasMenuAccess(user, 'my-assets')
+    && enabledModules?.has('my-assets')
+  ) return '/my-assets';
+  return null;
+};
+
 function HomeRoute() {
   const { user } = useAuth();
-  if (user?.role === 'service_technician') return <Navigate to="/service-dashboard" replace />;
-  if (user?.role === 'asset_user') return <Navigate to="/my-assets" replace />;
+  const enabledModules = useContext(ModuleAccessContext);
+  const requiresModuleList = user?.role === 'asset_user';
+
+  if (requiresModuleList && !enabledModules) {
+    return <div className="flex min-h-64 items-center justify-center text-sm text-muted">Loading dashboard access…</div>;
+  }
+
+  const destination = resolveHomeDashboard(user, enabledModules);
+  if (destination) return <Navigate to={destination} replace />;
+
+  if (requiresModuleList) {
+    return (
+      <section className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-white p-6 shadow-sm" role="alert">
+        <h1 className="text-xl font-semibold text-slate-900">Dashboard unavailable</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          The required dashboard module is disabled or its access could not be loaded. Ask an administrator to check module access and reload the workspace.
+        </p>
+        {user.role === 'superadmin' && <Link className="btn-outline mt-4 inline-flex" to="/module-settings">Open module access</Link>}
+      </section>
+    );
+  }
+
   return <Dashboard />;
 }
 
@@ -160,12 +201,19 @@ export default function App() {
       >
         <Route index element={<HomeRoute />} />
         <Route path="service-dashboard" element={<MenuAccessRoute accessKey="service-dashboard"><ServiceTechnicianDashboard /></MenuAccessRoute>} />
+        <Route path="asset-settings" element={<MenuAccessRoute accessKey="asset-settings"><AssetSettings /></MenuAccessRoute>} />
+        <Route path="admin-settings" element={<MenuAccessRoute accessKey="admin-settings"><AdminSettings /></MenuAccessRoute>} />
+        <Route path="login-attempts" element={<MenuAccessRoute accessKey="login-attempts"><LoginAttempts /></MenuAccessRoute>} />
+        <Route path="admin-tools" element={<MenuAccessRoute accessKey="admin-tools"><AdminTools /></MenuAccessRoute>} />
+        <Route path="permission-groups" element={<MenuAccessRoute accessKey="permission-groups"><PermissionGroups /></MenuAccessRoute>} />
+        <Route path="api-tokens" element={<MenuAccessRoute accessKey="api-tokens"><ApiTokens /></MenuAccessRoute>} />
         <Route path="assets" element={<MenuAccessRoute accessKey="all-assets"><Assets /></MenuAccessRoute>} />
         <Route path="qr-labels" element={<MenuAccessRoute accessKey="qr-labels"><QrLabels /></MenuAccessRoute>} />
         <Route path="assets/new" element={<MenuAccessRoute accessKey="add-asset"><AssetForm /></MenuAccessRoute>} />
         <Route path="assets/:id/edit" element={<MenuAccessRoute accessKey="add-asset"><AssetForm /></MenuAccessRoute>} />
         <Route path="assets/:id" element={<MenuAccessRoute accessKey="all-assets" moduleOnly><AssetDetail /></MenuAccessRoute>} />
         <Route path="assignments" element={<MenuAccessRoute accessKey="assignments"><Assignments /></MenuAccessRoute>} />
+        <Route path="unaccepted-items" element={<MenuAccessRoute accessKey="unaccepted-items"><UnacceptedItems /></MenuAccessRoute>} />
         <Route path="maintenance" element={<MenuAccessRoute accessKey="maintenance"><Maintenance /></MenuAccessRoute>} />
         <Route path="accessories" element={<MenuAccessRoute accessKey="accessories"><Accessories /></MenuAccessRoute>} />
         <Route path="consumables" element={<MenuAccessRoute accessKey="consumables"><Consumables /></MenuAccessRoute>} />

@@ -11,7 +11,7 @@ const MENU = [
   { key: 'service-dashboard', label: 'Service Technician Dashboard', icon: '⚒', to: '/service-dashboard' },
   { key: 'calendar', label: 'Calendar', icon: '▦', to: '/calendar' },
   { key: 'messages', label: 'Messages', icon: '✉', to: '/messages' },
-  { key: 'super-dashboard', label: 'Super dashboard', icon: '✦', to: '/super-dashboard' },
+  { key: 'super-dashboard', label: 'System control center', icon: '✦', to: '/super-dashboard' },
   // { key: 'requirements', label: 'Requirements', icon: '✓', to: '/requirements' },
   {
     key: 'assets',
@@ -39,6 +39,7 @@ const MENU = [
     ],
   },
   { key: 'assignments', label: 'Assignments', icon: '⇄', to: '/assignments' },
+  { key: 'unaccepted-items', label: 'Unaccepted items', icon: '◷', to: '/unaccepted-items' },
   { key: 'maintenance', label: 'Maintenances', icon: '⚒', to: '/maintenance' },
   {
     key: 'inventory',
@@ -70,6 +71,7 @@ const MENU = [
     icon: '♟',
     children: [
       { key: 'all-users', label: 'All Users', to: '/users' },
+      { key: 'permission-groups', label: 'Permission Groups', to: '/permission-groups' },
       { key: 'my-profile', label: 'My Profile', to: '/profile' },
     ],
   },
@@ -79,10 +81,15 @@ const MENU = [
     icon: '⚙',
     children: [
       { key: 'institutions', label: 'Institutions', to: '/institutions' },
+      { key: 'admin-settings', label: 'Admin settings', to: '/admin-settings' },
+      { key: 'asset-settings', label: 'Asset settings', to: '/asset-settings' },
       { key: 'setup-config', label: 'Service setup', to: '/setup' },
     ],
   },
   { key: 'audit-log', label: 'Audit Log', icon: '≣', to: '/audit-log' },
+  { key: 'login-attempts', label: 'Login attempts', icon: '⊙', to: '/login-attempts' },
+  { key: 'admin-tools', label: 'Backup and data tools', icon: '▣', to: '/admin-tools' },
+  { key: 'api-tokens', label: 'API tokens', icon: '⌘', to: '/api-tokens' },
   { key: 'my-assets', label: 'My Asset Dashboard', icon: '▣', to: '/my-assets' },
   { key: 'requestable-items', label: 'Requestable Items', icon: '＋', to: '/requestable-items' },
   { key: 'import', label: 'Import', icon: '↥', to: '/import' },
@@ -113,6 +120,13 @@ const ACCESS_MODULE_KEYS = {
   'all-users': 'people',
   'my-profile': 'people',
   institutions: 'settings',
+  'asset-settings': 'setup-config',
+  'admin-settings': 'setup-config',
+  'unaccepted-items': 'assignments',
+  'login-attempts': 'audit-log',
+  'admin-tools': 'setup-config',
+  'permission-groups': 'settings',
+  'api-tokens': 'settings',
   documents: 'inventory',
   accessories: 'inventory',
   consumables: 'inventory',
@@ -126,7 +140,7 @@ export const moduleForAccessKey = (accessKey) => ACCESS_MODULE_KEYS[accessKey] |
 
 export const DEFAULT_ROLE_ACCESS = {
   superadmin: MENU.flatMap((item) => item.children ? [item.key, ...item.children.map((child) => child.key)] : [item.key]),
-  admin: ['dashboard', 'calendar', 'requirements', 'assets', 'all-assets', 'deployed-assets', 'ready-assets', 'pending-assets', 'undeployable-assets', 'byod-assets', 'archived-assets', 'requestable-assets', 'audit-due', 'checkin-due', 'add-asset', 'scan-asset', 'quick-scan-checkin', 'bulk-checkout', 'requested-assets', 'deleted-assets', 'scanner-audit', 'qr-labels', 'assignments', 'maintenance', 'inventory', 'accessories', 'consumables', 'licenses', 'documents', 'components', 'kits', 'vendors', 'endpoint-inventory', 'approvals', 'tickets', 'tasks', 'problems', 'changes', 'releases', 'knowledge-base', 'deployment-tracking', 'setup-config', 'reports', 'people', 'all-users', 'institutions', 'my-profile', 'audit-log', 'import', 'my-assets', 'requestable-items'],
+  admin: ['dashboard', 'calendar', 'requirements', 'assets', 'all-assets', 'deployed-assets', 'ready-assets', 'pending-assets', 'undeployable-assets', 'byod-assets', 'archived-assets', 'requestable-assets', 'audit-due', 'checkin-due', 'add-asset', 'scan-asset', 'quick-scan-checkin', 'bulk-checkout', 'requested-assets', 'deleted-assets', 'scanner-audit', 'qr-labels', 'assignments', 'unaccepted-items', 'maintenance', 'inventory', 'accessories', 'consumables', 'licenses', 'documents', 'components', 'kits', 'vendors', 'endpoint-inventory', 'approvals', 'tickets', 'tasks', 'problems', 'changes', 'releases', 'knowledge-base', 'deployment-tracking', 'setup-config', 'asset-settings', 'admin-settings', 'reports', 'people', 'all-users', 'permission-groups', 'institutions', 'my-profile', 'audit-log', 'login-attempts', 'import', 'my-assets', 'requestable-items'],
   auditor: ['dashboard', 'assets', 'all-assets', 'audit-due', 'scanner-audit', 'audit-log', 'my-profile'],
   service_technician: ['service-dashboard', 'maintenance', 'tickets', 'tasks', 'problems', 'changes', 'releases', 'knowledge-base', 'my-profile'],
   asset_user: ['dashboard', 'calendar', 'my-assets', 'requestable-items', 'documents', 'profile', 'approvals', 'tickets', 'tasks', 'changes', 'knowledge-base'],
@@ -143,11 +157,18 @@ const ADDED_MODULE_ACCESS = {
 
 const getMenuAccessSet = (user) => {
   const access = Array.isArray(user?.menuAccess) && user.menuAccess.length ? user.menuAccess : DEFAULT_ROLE_ACCESS[user?.role] || [];
-  return new Set([...access, ...(ADDED_MODULE_ACCESS[user?.role] || []), 'messages']);
+  const groupedAccess = MENU_ACCESS_OPTIONS
+    .filter((option) => user?.groupModules?.includes(moduleForAccessKey(option.key)))
+    .map((option) => option.key);
+  return new Set([...access, ...groupedAccess, ...(ADDED_MODULE_ACCESS[user?.role] || []), 'messages', 'api-tokens']);
 };
 
 export const hasMenuAccess = (user, accessKey) => {
   if (!user) return false;
+  if (accessKey === 'service-dashboard') return user.role === 'service_technician';
+  if (accessKey === 'dashboard' && ['admin', 'superadmin'].includes(user.role)) return true;
+  if (accessKey === 'api-tokens') return true;
+  if (['asset-settings', 'admin-settings'].includes(accessKey)) return ['admin', 'superadmin'].includes(user.role);
   if (user.role === 'superadmin') return true;
   if (accessKey === 'module-settings') return user.role === 'admin';
   return getMenuAccessSet(user).has(accessKey);
@@ -160,14 +181,20 @@ const getVisibleMenu = (user, enabledModules) => {
   const allowed = isSuperadmin
     ? new Set(MENU.flatMap((item) => item.children ? [item.key, ...item.children.map((child) => child.key)] : [item.key]))
     : getMenuAccessSet(user);
-  if (user.role === 'admin') allowed.add('module-settings');
+  if (['admin', 'superadmin'].includes(user.role)) allowed.add('dashboard');
+  if (user.role === 'admin') {
+    allowed.add('module-settings');
+    allowed.add('asset-settings');
+    allowed.add('admin-settings');
+  }
   const isChildModuleEnabled = (parentKey, childKey) => {
     if (!enabledModules) return true;
     const moduleKey = childKey === 'setup-config' ? childKey : moduleForAccessKey(childKey) || parentKey;
     return enabledModules.has(moduleKey);
   };
   return MENU.filter((item) => {
-    if (item.key !== 'module-settings' && item.key !== 'service-dashboard' && enabledModules && (!enabledModules.has(moduleForAccessKey(item.key)) || item.requires?.some((key) => !enabledModules.has(key)))) return false;
+    if (item.key === 'service-dashboard' && user.role !== 'service_technician') return false;
+    if (item.key !== 'dashboard' && item.key !== 'module-settings' && item.key !== 'service-dashboard' && enabledModules && (!enabledModules.has(moduleForAccessKey(item.key)) || item.requires?.some((key) => !enabledModules.has(key)))) return false;
     if (isSuperadmin) return true;
     if (item.children) {
       const children = item.children.filter((child) => allowed.has(child.key) && isChildModuleEnabled(item.key, child.key));
@@ -345,11 +372,13 @@ export default function AppLayout() {
     await api.patch('/notifications/read-all').catch(() => {});
   };
 
-  return <div className={`app-shell flex min-h-screen ${darkMode ? 'theme-midnight' : ''}`}>
+  const brandColor = user?.institution?.branding?.primaryColor || '#0f6cbd';
+  const organizationName = user?.institution?.branding?.organizationName || '';
+  return <div className={`app-shell flex min-h-screen ${darkMode ? 'theme-midnight' : ''}`} style={{ '--accent': brandColor, '--accent-deep': brandColor }}>
     {mobileNavOpen && <button type="button" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-20 bg-slate-950/50 lg:hidden" />}
     <aside className={`sidebar-scroll fixed inset-y-0 left-0 z-30 w-60 flex-col overflow-y-auto border-r border-[#e3eaf2] bg-[#f6f8fb] ${mobileNavOpen ? 'flex' : 'hidden'} lg:flex`}>
       <div className="flex h-16 items-center gap-3 border-b border-[#e5edf5] px-4">
-        <BrandMark compact />
+        <BrandMark compact organizationName={organizationName} />
       </div>
       <nav className="flex-1 py-3">{menu.map((item) => <MenuItem key={item.label} item={item} open={openGroups[item.label]} onToggle={() => setOpenGroups((prev) => ({ ...prev, [item.label]: !prev[item.label] }))} />)}</nav>
       <div className="border-t border-[#e5edf5] p-3"><Link to="/profile" className="flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-[#edf3f9]"><ProfileAvatar user={user} size="sm" className="ring-0" /><div className="min-w-0"><div className="truncate text-sm font-semibold text-[#1d2a38]">{user?.name}</div><div className="truncate text-xs text-[#6a7b8c]">{user?.role}</div></div></Link><button onClick={logout} className="mt-3 w-full rounded-lg border border-[#d5dfeb] bg-white px-3 py-1.5 text-xs font-medium text-[#4b5d71] transition hover:border-[#b9cfe8] hover:text-[#0f172a]">Sign out</button></div>

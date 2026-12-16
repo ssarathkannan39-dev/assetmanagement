@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import client from '../api/client.js';
 import { ErrorBanner, Spinner } from '../components/Common.jsx';
-
-const CATEGORIES = ['Laptop', 'Desktop', 'Monitor', 'Phone', 'Tablet', 'Server', 'Networking', 'Peripheral', 'Software License', 'Other'];
+import { DEFAULT_ASSET_CATEGORIES } from '../utils/assetSettings.js';
 
 const emptyForm = {
   name: '',
@@ -19,6 +18,7 @@ const emptyForm = {
   nextAuditAt: '',
   location: '',
   notes: '',
+  customFields: {},
 };
 
 const toDateInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
@@ -30,13 +30,42 @@ export default function AssetForm() {
 
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(isEdit);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsReady, setSettingsReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [settings, setSettings] = useState({
+    assetCategories: DEFAULT_ASSET_CATEGORIES,
+    assetModels: [],
+    assetStatusLabels: [],
+    assetCustomFields: [],
+  });
   const [vendors, setVendors] = useState([]);
   const [vendorLoadMessage, setVendorLoadMessage] = useState('');
 
   useEffect(() => {
     let active = true;
+    client.get('/assets/configuration')
+      .then(({ data }) => {
+        if (!active) return;
+        const configuration = data.configuration || {};
+        const assetCategories = configuration.assetCategories?.length ? configuration.assetCategories : DEFAULT_ASSET_CATEGORIES;
+        setSettings({
+          ...configuration,
+          assetCategories,
+          assetModels: configuration.assetModels || [],
+          assetStatusLabels: configuration.assetStatusLabels || [],
+          assetCustomFields: configuration.assetCustomFields || [],
+        });
+        setSettingsReady(true);
+        if (!isEdit) setForm((current) => ({ ...current, category: assetCategories[0] || '' }));
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.message || 'Could not load asset settings.');
+      })
+      .finally(() => {
+        if (active) setSettingsLoading(false);
+      });
     client.get('/vendors')
       .then(({ data }) => {
         if (active) setVendors(data.data || []);
@@ -45,7 +74,7 @@ export default function AssetForm() {
         if (active) setVendorLoadMessage(err.response?.status === 403 ? 'Vendor module is disabled; enter a vendor name instead.' : 'Vendor directory could not be loaded.');
       });
     return () => { active = false; };
-  }, []);
+  }, [isEdit]);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -80,8 +109,15 @@ export default function AssetForm() {
     setError('');
     setSaving(true);
 
+    const customFields = {};
+    settings.assetCustomFields.forEach((field) => {
+      const value = form.customFields[field.key];
+      if (value === undefined || value === '') return;
+      customFields[field.key] = field.type === 'number' ? Number(value) : value;
+    });
     const payload = {
       ...form,
+      customFields,
       purchaseCost: form.purchaseCost === '' ? undefined : Number(form.purchaseCost),
       purchaseDate: form.purchaseDate ? new Date(form.purchaseDate).toISOString() : undefined,
       warrantyExpiry: form.warrantyExpiry ? new Date(form.warrantyExpiry).toISOString() : undefined,
@@ -108,7 +144,7 @@ export default function AssetForm() {
     }
   };
 
-  if (loading) return <Spinner label="LOADING ASSET" />;
+  if (loading || settingsLoading) return <Spinner label="LOADING ASSET" />;
 
   return (
     <div className="max-w-2xl">
@@ -124,11 +160,12 @@ export default function AssetForm() {
           </div>
 
           <div>
-            <label className="label">Category *</label>
-            <select className="input" value={form.category} onChange={update('category')} required>
-              {CATEGORIES.map((c) => (
+            <label className="label" htmlFor="asset-category">Category *</label>
+            <select id="asset-category" className="input" value={form.category} onChange={update('category')} required>
+              {settings.assetCategories.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
+              {form.category && !settings.assetCategories.includes(form.category) && <option value={form.category}>{form.category}</option>}
             </select>
           </div>
 
@@ -143,8 +180,9 @@ export default function AssetForm() {
           </div>
 
           <div>
-            <label className="label">Model</label>
-            <input className="input" value={form.model} onChange={update('model')} placeholder="M3 Pro" />
+            <label className="label" htmlFor="asset-model">Model</label>
+            <input id="asset-model" className="input" list="asset-model-options" value={form.model} onChange={update('model')} placeholder="M3 Pro" />
+            <datalist id="asset-model-options">{settings.assetModels.map((model) => <option key={model} value={model} />)}</datalist>
           </div>
 
           <div>
@@ -199,10 +237,36 @@ export default function AssetForm() {
             <label className="label">Notes</label>
             <textarea className="input" rows={3} value={form.notes} onChange={update('notes')} placeholder="Any additional details…" />
           </div>
+          {settings.assetCustomFields.map((field) => (
+            <label className="label" key={field.key}>
+              {field.label}{field.required ? ' *' : ''}
+              {field.type === 'select' ? (
+                <select className="input mt-2" required={field.required} value={form.customFields[field.key] ?? ''} onChange={(event) => setForm((current) => ({ ...current, customFields: { ...current.customFields, [field.key]: event.target.value } }))}>
+                  <option value="">Select {field.label.toLowerCase()}</option>
+                  {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              ) : (
+                <input
+                  className="input mt-2"
+                  type={field.type === 'checkbox' ? 'checkbox' : field.type}
+                  required={field.required && field.type !== 'checkbox'}
+                  checked={field.type === 'checkbox' ? Boolean(form.customFields[field.key]) : undefined}
+                  value={field.type === 'checkbox' ? undefined : form.customFields[field.key] ?? ''}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    customFields: {
+                      ...current.customFields,
+                      [field.key]: field.type === 'checkbox' ? event.target.checked : event.target.value,
+                    },
+                  }))}
+                />
+              )}
+            </label>
+          ))}
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button type="submit" className="btn-primary" disabled={saving}>
+          <button type="submit" className="btn-primary" disabled={saving || !settingsReady}>
             {saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Create Asset'}
           </button>
           <button type="button" className="btn-ghost" onClick={() => navigate(-1)}>
