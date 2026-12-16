@@ -6,6 +6,7 @@ import api from '../api/client.js';
 import DetailTableRow from '../components/DetailTableRow.jsx';
 
 const statusLabels = {
+  pending_deployment: 'Pending deployment',
   available: 'Ready to deploy',
   assigned: 'Assigned',
   in_maintenance: 'In maintenance',
@@ -14,6 +15,7 @@ const statusLabels = {
 };
 
 const statusColors = {
+  pending_deployment: '#7c3aed',
   available: '#2563eb',
   assigned: '#0f766e',
   in_maintenance: '#d97706',
@@ -128,8 +130,11 @@ export default function Dashboard() {
 
     {error && <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Metric label="Total assets" value={summary?.totalAssets} detail="Across every lifecycle state" tone="blue" to="/assets" />
+      <Metric label="Accessories" value={summary?.totals?.accessories} detail="Reusable issued stock" tone="teal" to="/accessories" />
+      <Metric label="Consumables" value={summary?.totals?.consumables} detail="Issue and replenishment stock" tone="amber" to="/consumables" />
+      <Metric label="Components" value={summary?.totals?.components} detail="Tracked inventory parts" tone="slate" to="/components" />
       <Metric label="Active assignments" value={summary?.activeAssignments} detail={`${formatNumber(summary?.overdueAssignments)} overdue return${summary?.overdueAssignments === 1 ? '' : 's'}`} tone="teal" to="/assignments" />
       <Metric label="Maintenance queue" value={summary?.maintenanceDue} detail="Open or scheduled work" tone="amber" to="/maintenance" />
       {summary?.ticketDashboardEnabled && <Metric label="Open tickets" value={summary.openTickets} detail="Open, in progress, or waiting" tone="slate" to="/tickets" />}

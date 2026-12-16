@@ -8,10 +8,12 @@ const DEFAULTS = {
   generalSettings: {
     defaultDashboard: 'operations',
     requireAssetAcceptance: false,
+    assetAcceptanceTerms: '',
   },
   notificationSettings: {
     alertEmails: [],
     warrantyReminderDays: [90, 60, 30, 7],
+    licenseReminderDays: [90, 60, 30, 7],
   },
   assetTag: { prefix: 'AST-', digits: 6, nextNumber: 1 },
   labelTemplate: { columns: 2, rows: 5, widthMm: 95, heightMm: 42, showCategory: true },
@@ -26,6 +28,7 @@ const mergeDefaults = (configuration) => ({
   generalSettings: {
     defaultDashboard: configuration.generalSettings?.defaultDashboard || DEFAULTS.generalSettings.defaultDashboard,
     requireAssetAcceptance: configuration.generalSettings?.requireAssetAcceptance ?? false,
+    assetAcceptanceTerms: configuration.generalSettings?.assetAcceptanceTerms || '',
   },
 });
 
@@ -34,6 +37,7 @@ export default function AdminSettings() {
   const [form, setForm] = useState(DEFAULTS);
   const [alertEmails, setAlertEmails] = useState('');
   const [reminderDays, setReminderDays] = useState('90, 60, 30, 7');
+  const [licenseReminderDays, setLicenseReminderDays] = useState('90, 60, 30, 7');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +52,7 @@ export default function AdminSettings() {
       setForm(next);
       setAlertEmails(next.notificationSettings.alertEmails.join(', '));
       setReminderDays(next.notificationSettings.warrantyReminderDays.join(', '));
+      setLicenseReminderDays(next.notificationSettings.licenseReminderDays.join(', '));
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Could not load admin settings.');
     } finally {
@@ -72,10 +77,12 @@ export default function AdminSettings() {
         generalSettings: {
           defaultDashboard: form.generalSettings.defaultDashboard,
           requireAssetAcceptance: form.generalSettings.requireAssetAcceptance,
+          assetAcceptanceTerms: form.generalSettings.assetAcceptanceTerms,
         },
         notificationSettings: {
           alertEmails: alertEmails.split(/[,\n]/).map((value) => value.trim()).filter(Boolean),
           warrantyReminderDays: reminderDays.split(/[,\s]+/).map(Number).filter(Number.isInteger),
+          licenseReminderDays: licenseReminderDays.split(/[,\s]+/).map(Number).filter(Number.isInteger),
         },
         assetTag: {
           ...form.assetTag,
@@ -135,6 +142,7 @@ export default function AdminSettings() {
           <div className="grid gap-4 md:grid-cols-3">
             <label className="label">Default dashboard for non-admin roles<select className="input mt-2" value={form.generalSettings.defaultDashboard} onChange={(event) => updateSection('generalSettings', 'defaultDashboard', event.target.value)}><option value="operations">Operations</option><option value="personal">Personal assets</option></select></label>
             <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.generalSettings.requireAssetAcceptance} onChange={(event) => updateSection('generalSettings', 'requireAssetAcceptance', event.target.checked)} />Require assignee acceptance for new checkouts</label>
+            {form.generalSettings.requireAssetAcceptance && <label className="label md:col-span-2">Checkout acceptance terms<textarea className="input mt-2 min-h-28" maxLength="10000" value={form.generalSettings.assetAcceptanceTerms} onChange={(event) => updateSection('generalSettings', 'assetAcceptanceTerms', event.target.value)} placeholder="Explain acceptable use, care, return, and security requirements." /></label>}
           </div>
         </section>
 
@@ -143,6 +151,7 @@ export default function AdminSettings() {
           <div className="grid gap-4 md:grid-cols-3">
             <label className="label md:col-span-2">Additional alert recipients <span className="font-normal text-muted">(existing institution user emails; comma or newline separated)</span><textarea className="input mt-2 min-h-20" value={alertEmails} onChange={(event) => setAlertEmails(event.target.value)} /></label>
             <label className="label">Warranty reminder days <span className="font-normal text-muted">(comma separated)</span><input className="input mt-2" value={reminderDays} onChange={(event) => setReminderDays(event.target.value)} /></label>
+            <label className="label">License reminder days <span className="font-normal text-muted">(comma separated)</span><input className="input mt-2" value={licenseReminderDays} onChange={(event) => setLicenseReminderDays(event.target.value)} /></label>
           </div>
         </section>
 

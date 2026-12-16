@@ -16,7 +16,7 @@ it('shows dashboard metrics, activity, and warranty reminders from the API', asy
       ticketDashboardEnabled: true,
       openTickets: 6,
       ticketsByStatus: { open: 2, in_progress: 3, waiting: 1, resolved: 4, closed: 0 },
-      totals: { people: 7, licenses: 3 },
+      totals: { people: 7, licenses: 3, accessories: 2, consumables: 4, components: 5 },
       byStatus: { available: 8, assigned: 4 },
       byCategory: { Laptop: 8, Monitor: 4 },
     })),
@@ -50,6 +50,9 @@ it('shows dashboard metrics, activity, and warranty reminders from the API', asy
   expect(screen.getByRole('link', { name: 'Open tickets: 2' })).toBeInTheDocument();
   expect(screen.getByText('Admin User')).toBeInTheDocument();
   expect(screen.getByText('AST-012')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Accessories/ })).toHaveAttribute('href', '/accessories');
+  expect(screen.getByRole('link', { name: /Consumables/ })).toHaveAttribute('href', '/consumables');
+  expect(screen.getByRole('link', { name: /Components/ })).toHaveAttribute('href', '/components');
   expect(screen.getByText('Warranty Laptop')).toBeInTheDocument();
   expect(await screen.findByText('Ready to deploy')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Active assignments/ })).toHaveAttribute('href', '/assignments');

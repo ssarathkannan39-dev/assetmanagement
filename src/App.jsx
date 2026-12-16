@@ -4,6 +4,7 @@ import { useAuth } from './context/AuthContext.jsx';
 import AppLayout, { hasMenuAccess, ModuleAccessContext, moduleForAccessKey } from './layouts/AppLayout.jsx';
 import { ErrorBanner } from './components/Common.jsx';
 import { RecordDetailsProvider } from './context/RecordDetailsContext.jsx';
+import { LocaleProvider } from './context/LocaleContext.jsx';
 
 const Login = lazy(() => import('./pages/Login.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
@@ -20,6 +21,7 @@ const Accessories = lazy(() => import('./pages/Accessories.jsx'));
 const Consumables = lazy(() => import('./pages/Consumables.jsx'));
 const Licenses = lazy(() => import('./pages/Licenses.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
+const PrivacyCenter = lazy(() => import('./pages/PrivacyCenter.jsx'));
 const UserDashboard = lazy(() => import('./pages/UserDashboard.jsx'));
 const Users = lazy(() => import('./pages/Users.jsx'));
 const Institutions = lazy(() => import('./pages/Institutions.jsx'));
@@ -81,7 +83,7 @@ function MenuAccessRoute({ children, accessKey, moduleOnly = false }) {
   if (!moduleOnly && !hasMenuAccess(user, accessKey)) {
     return <Navigate to="/" replace />;
   }
-  const moduleAccessExempt = ['module-settings', 'service-dashboard'].includes(accessKey);
+  const moduleAccessExempt = ['module-settings', 'service-dashboard', 'api-tokens'].includes(accessKey);
   if (!moduleAccessExempt && !enabledModules) {
     return <div className="flex min-h-64 items-center justify-center text-sm text-muted">Loading module access…</div>;
   }
@@ -172,6 +174,7 @@ export default function App() {
 
   return (
     <RecordDetailsProvider>
+      <LocaleProvider>
       <>
       {bootstrapError && (
         <div className="fixed inset-x-0 top-3 z-[100] mx-auto flex max-w-xl items-start gap-2 px-4">
@@ -219,6 +222,7 @@ export default function App() {
         <Route path="consumables" element={<MenuAccessRoute accessKey="consumables"><Consumables /></MenuAccessRoute>} />
         <Route path="licenses" element={<MenuAccessRoute accessKey="licenses"><Licenses /></MenuAccessRoute>} />
         <Route path="profile" element={<Profile />} />
+        <Route path="privacy" element={<PrivacyCenter />} />
         <Route path="users" element={<MenuAccessRoute accessKey="all-users"><Users /></MenuAccessRoute>} />
         <Route path="institutions" element={<MenuAccessRoute accessKey="institutions"><Institutions /></MenuAccessRoute>} />
         <Route path="my-assets" element={<MenuAccessRoute accessKey="my-assets"><UserDashboard /></MenuAccessRoute>} />
@@ -252,6 +256,7 @@ export default function App() {
         </Routes>
       </Suspense>
       </>
+      </LocaleProvider>
     </RecordDetailsProvider>
   );
 }

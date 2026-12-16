@@ -1,0 +1,6 @@
+{
+  "appId": "com.assetrak.portal",
+  "appName": "Asset Manager",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
