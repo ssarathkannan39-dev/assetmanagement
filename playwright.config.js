@@ -40,6 +40,7 @@ export default defineConfig({
         PORT: apiPort,
         CLIENT_URL: clientOrigin,
         NODE_ENV: 'test',
+        ALLOW_USER_IMPERSONATION: 'browser-superadmin@test.invalid',
         JWT_ACCESS_SECRET: testSecrets.accessSecret,
         JWT_REFRESH_SECRET: testSecrets.refreshSecret,
         ACCESS_TOKEN_TTL: '4h',

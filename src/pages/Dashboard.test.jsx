@@ -79,6 +79,23 @@ it('hides ticket dashboard widgets when the institution disables tickets', async
   expect(screen.queryByRole('link', { name: /Open tickets/ })).not.toBeInTheDocument();
 });
 
+it('does not request admin-only warranty reminders for employees', async () => {
+  let warrantyRequests = 0;
+  server.use(
+    http.get(apiUrl('/dashboard/summary'), () => HttpResponse.json({ totalAssets: 1, byStatus: {}, byCategory: {} })),
+    http.get(apiUrl('/dashboard/activity'), () => HttpResponse.json({ data: [] })),
+    http.get(apiUrl('/requirements/summary'), () => HttpResponse.json({ totalGroups: 0, coreCount: 0, advancedCount: 0 })),
+    http.get(apiUrl('/assets/warranty-reminders'), () => { warrantyRequests += 1; return HttpResponse.json({ data: [] }); }),
+    http.get(apiUrl('/assets/configuration'), () => HttpResponse.json({ configuration: {} })),
+  );
+
+  render(<Dashboard />, { route: '/', user: { role: 'employee', institution: 'institution-1' } });
+
+  expect(await screen.findByText('1')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Warranty reminders' })).not.toBeInTheDocument();
+  expect(warrantyRequests).toBe(0);
+});
+
 it('reports partial dashboard failures without hiding available metrics', async () => {
   server.use(
     http.get(apiUrl('/dashboard/summary'), () => HttpResponse.json({ totalAssets: 0, byStatus: {}, byCategory: {} })),

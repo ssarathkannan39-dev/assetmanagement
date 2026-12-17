@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import client from '../api/client.js';
 import StatusChip from '../components/StatusChip.jsx';
 import { Spinner, ErrorBanner } from '../components/Common.jsx';
-import { getAssetStatusLabel } from '../utils/assetSettings.js';
+import { getAssetStatusColor, getAssetStatusLabel } from '../utils/assetSettings.js';
 
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
 const currency = (n) => (n || n === 0 ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n) : '—');
@@ -124,7 +124,7 @@ export default function AssetDetail() {
         <div>
           <div className="flex items-center gap-3 mb-1">
             <span className="font-mono text-accent text-sm">{asset.assetTag}</span>
-            <StatusChip status={asset.status} label={getAssetStatusLabel(asset.status, settings.assetStatusLabels)} />
+            <StatusChip status={asset.status} label={getAssetStatusLabel(asset.status, settings.assetStatusLabels)} color={getAssetStatusColor(asset.status, settings.assetStatusLabels)} />
           </div>
           <h1 className="stencil text-2xl font-bold text-zinc-50">{asset.name}</h1>
         </div>

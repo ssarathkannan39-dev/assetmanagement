@@ -160,11 +160,16 @@ test('auditor records a missing asset, admin closes the audit, and the report is
 
 test('employee cannot open admin-only URLs', async ({ browser }) => {
   const { context, page } = await openRoleContext(browser, 'employee');
+  const forbiddenRequests = [];
+  page.on('response', (response) => {
+    if (response.url().includes('/api/assets/warranty-reminders') && response.status() === 403) forbiddenRequests.push(response.url());
+  });
   try {
     for (const url of ['/users', '/reports']) {
       await page.goto(url);
       await expect(page).toHaveURL(/\/$/);
     }
+    expect(forbiddenRequests).toEqual([]);
   } finally {
     await closeContexts(context);
   }

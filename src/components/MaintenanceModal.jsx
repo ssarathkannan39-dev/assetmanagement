@@ -12,6 +12,7 @@ const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
  */
 export default function MaintenanceModal({ mode, record, onClose, onSaved }) {
   const [assets, setAssets] = useState([]);
+  const [types, setTypes] = useState(TYPES);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -31,6 +32,16 @@ export default function MaintenanceModal({ mode, record, onClose, onSaved }) {
     status: record?.status || 'Open',
     notes: record?.notes || '',
   });
+
+  useEffect(() => {
+    api.get('/maintenance/types').then(({ data }) => {
+      const configured = data.types;
+      if (Array.isArray(configured) && configured.length) {
+        setTypes([...new Set([...configured, ...(mode === 'edit' && record?.type ? [record.type] : [])])]);
+        if (mode === 'create') setForm((current) => ({ ...current, type: configured.includes(current.type) ? current.type : configured[0] }));
+      }
+    }).catch(() => setTypes(TYPES));
+  }, [mode, record?.type]);
 
   useEffect(() => {
     if (mode === 'create') {
@@ -127,7 +138,7 @@ export default function MaintenanceModal({ mode, record, onClose, onSaved }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Type">
               <select value={form.type} onChange={handleChange('type')} className="input">
-                {TYPES.map((t) => (
+                {types.map((t) => (
                   <option key={t} value={t}>
                     {t}
                   </option>

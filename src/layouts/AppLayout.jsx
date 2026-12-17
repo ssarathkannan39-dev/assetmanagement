@@ -90,7 +90,7 @@ const MENU = [
   { key: 'audit-log', label: 'Audit Log', icon: '≣', to: '/audit-log' },
   { key: 'login-attempts', label: 'Login attempts', icon: '⊙', to: '/login-attempts' },
   { key: 'admin-tools', label: 'Backup and data tools', icon: '▣', to: '/admin-tools' },
-  { key: 'api-tokens', label: 'API tokens', icon: '⌘', to: '/api-tokens' },
+  { key: 'api-tokens', label: 'API tokens', icon: '⌘', to: '/integrations/api-tokens' },
   { key: 'my-assets', label: 'My Asset Dashboard', icon: '▣', to: '/my-assets' },
   { key: 'requestable-items', label: 'Requestable Items', icon: '＋', to: '/requestable-items' },
   { key: 'import', label: 'Import', icon: '↥', to: '/import' },
@@ -166,6 +166,7 @@ const getMenuAccessSet = (user) => {
 
 export const hasMenuAccess = (user, accessKey) => {
   if (!user) return false;
+  if (accessKey === 'setup-config') return ['admin', 'superadmin'].includes(user.role);
   if (accessKey === 'service-dashboard') return user.role === 'service_technician';
   if (accessKey === 'dashboard' && ['admin', 'superadmin'].includes(user.role)) return true;
   if (accessKey === 'api-tokens') return true;
@@ -182,6 +183,7 @@ const getVisibleMenu = (user, enabledModules) => {
   const allowed = isSuperadmin
     ? new Set(MENU.flatMap((item) => item.children ? [item.key, ...item.children.map((child) => child.key)] : [item.key]))
     : getMenuAccessSet(user);
+  if (!['admin', 'superadmin'].includes(user.role)) allowed.delete('setup-config');
   if (['admin', 'superadmin'].includes(user.role)) allowed.add('dashboard');
   if (user.role === 'admin') {
     allowed.add('module-settings');

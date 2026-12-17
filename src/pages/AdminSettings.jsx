@@ -34,6 +34,7 @@ const mergeDefaults = (configuration) => ({
 
 export default function AdminSettings() {
   const { user, updateUser } = useAuth();
+  const institutionId = String(user?.institution?._id || user?.institution || '');
   const [form, setForm] = useState(DEFAULTS);
   const [alertEmails, setAlertEmails] = useState('');
   const [reminderDays, setReminderDays] = useState('90, 60, 30, 7');
@@ -44,6 +45,10 @@ export default function AdminSettings() {
   const [message, setMessage] = useState('');
 
   const load = useCallback(async () => {
+    if (!institutionId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -58,7 +63,7 @@ export default function AdminSettings() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [institutionId]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -117,6 +122,7 @@ export default function AdminSettings() {
   };
 
   if (loading) return <Spinner label="LOADING ADMIN SETTINGS" />;
+  if (!institutionId) return <div className="space-y-4"><h1 className="text-3xl font-semibold text-ink">Admin settings</h1><p className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Select an institution to manage its settings.</p></div>;
 
   return (
     <div className="space-y-5">

@@ -18,6 +18,7 @@ const emptyForm = {
   warrantyExpiry: '',
   nextAuditAt: '',
   location: '',
+  locationRecord: '',
   notes: '',
   customFields: {},
 };
@@ -43,6 +44,7 @@ export default function AssetForm() {
     assetCustomFields: [],
   });
   const [vendors, setVendors] = useState([]);
+  const [locations, setLocations] = useState([]);
   const [vendorLoadMessage, setVendorLoadMessage] = useState('');
 
   useEffect(() => {
@@ -75,6 +77,9 @@ export default function AssetForm() {
       .catch((err) => {
         if (active) setVendorLoadMessage(err.response?.status === 403 ? 'Vendor module is disabled; enter a vendor name instead.' : 'Vendor directory could not be loaded.');
       });
+    client.get('/locations')
+      .then(({ data }) => { if (active) setLocations(data.locations || []); })
+      .catch(() => { if (active) setLocations([]); });
     return () => { active = false; };
   }, [isEdit]);
 
@@ -97,6 +102,7 @@ export default function AssetForm() {
           warrantyExpiry: toDateInput(a.warrantyExpiry),
           nextAuditAt: toDateInput(a.nextAuditAt),
           location: a.location || '',
+          locationRecord: a.locationRecord?._id || a.locationRecord || '',
           notes: a.notes || '',
         });
       })
@@ -119,6 +125,7 @@ export default function AssetForm() {
     });
     const payload = {
       ...form,
+      locationRecord: form.locationRecord || null,
       customFields,
       purchaseCost: form.purchaseCost === '' ? undefined : Number(form.purchaseCost),
       purchaseDate: form.purchaseDate ? new Date(form.purchaseDate).toISOString() : undefined,
@@ -173,7 +180,8 @@ export default function AssetForm() {
 
           <div>
             <label className="label">{t('Location')}</label>
-            <input className="input" value={form.location} onChange={update('location')} placeholder="HQ - Floor 3" />
+            {locations.length > 0 && <select className="input mb-2" aria-label="Managed location" value={form.locationRecord} onChange={update('locationRecord')}><option value="">Use a free-text location</option>{locations.map((location) => <option key={location._id} value={location._id}>{location.name}{location.parent ? ` — ${location.parent.name}` : ''} ({location.type})</option>)}</select>}
+            {!form.locationRecord && <input className="input" value={form.location} onChange={update('location')} placeholder="HQ - Floor 3" />}
           </div>
 
           <div>

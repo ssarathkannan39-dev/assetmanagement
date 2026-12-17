@@ -45,6 +45,7 @@ const LoginAttempts = lazy(() => import('./pages/LoginAttempts.jsx'));
 const AdminTools = lazy(() => import('./pages/AdminTools.jsx'));
 const PermissionGroups = lazy(() => import('./pages/PermissionGroups.jsx'));
 const ApiTokens = lazy(() => import('./pages/ApiTokens.jsx'));
+const Locations = lazy(() => import('./pages/Locations.jsx'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -205,10 +206,12 @@ export default function App() {
         <Route index element={<HomeRoute />} />
         <Route path="service-dashboard" element={<MenuAccessRoute accessKey="service-dashboard"><ServiceTechnicianDashboard /></MenuAccessRoute>} />
         <Route path="asset-settings" element={<MenuAccessRoute accessKey="asset-settings"><AssetSettings /></MenuAccessRoute>} />
+        <Route path="locations" element={<MenuAccessRoute accessKey="asset-settings"><Locations /></MenuAccessRoute>} />
         <Route path="admin-settings" element={<MenuAccessRoute accessKey="admin-settings"><AdminSettings /></MenuAccessRoute>} />
         <Route path="login-attempts" element={<MenuAccessRoute accessKey="login-attempts"><LoginAttempts /></MenuAccessRoute>} />
         <Route path="admin-tools" element={<MenuAccessRoute accessKey="admin-tools"><AdminTools /></MenuAccessRoute>} />
         <Route path="permission-groups" element={<MenuAccessRoute accessKey="permission-groups"><PermissionGroups /></MenuAccessRoute>} />
+        <Route path="integrations/api-tokens" element={<MenuAccessRoute accessKey="api-tokens"><ApiTokens /></MenuAccessRoute>} />
         <Route path="api-tokens" element={<MenuAccessRoute accessKey="api-tokens"><ApiTokens /></MenuAccessRoute>} />
         <Route path="assets" element={<MenuAccessRoute accessKey="all-assets"><Assets /></MenuAccessRoute>} />
         <Route path="qr-labels" element={<MenuAccessRoute accessKey="qr-labels"><QrLabels /></MenuAccessRoute>} />

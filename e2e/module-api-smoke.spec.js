@@ -50,6 +50,7 @@ const moduleReads = [
   ['/audit-logs', 'admin'],
   ['/messages/users', 'admin'],
   ['/messages/conversations', 'admin'],
+  ['/api-tokens', 'admin'],
 ];
 
 const navigationPaths = [
@@ -89,7 +90,34 @@ const navigationPaths = [
   '/kits',
   '/scan',
   '/messages',
+  '/api-tokens',
+  '/integrations/api-tokens',
 ];
+
+test('API token page lists, creates, and revokes a scoped token without API errors', async ({ browser }) => {
+  const { context, page } = await openRoleContext(browser, 'admin');
+  const apiErrors = [];
+  page.on('response', (response) => {
+    if (response.url().includes('/api/api-tokens') && response.status() >= 400) {
+      apiErrors.push(`${response.request().method()} ${response.status()}`);
+    }
+  });
+  try {
+    await page.goto('/api-tokens');
+    const tokenName = `E2E token ${Date.now()}`;
+    await page.getByLabel('Name').fill(tokenName);
+    await page.getByRole('button', { name: 'Create token' }).click();
+    await expect(page.getByText('Copy this token now. It cannot be shown again.')).toBeVisible();
+    const tokenRow = page.getByRole('row').filter({ hasText: tokenName });
+    await expect(tokenRow).toContainText('Active');
+    page.once('dialog', (dialog) => dialog.accept());
+    await tokenRow.getByRole('button', { name: 'Revoke' }).click();
+    await expect(tokenRow).toContainText('Revoked');
+    expect(apiErrors).toEqual([]);
+  } finally {
+    await closeContexts(context);
+  }
+});
 
 test('all navigation module read APIs respond successfully', async ({ browser }) => {
   const { context } = await openRoleContext(browser, 'superadmin');
@@ -207,7 +235,17 @@ test('every page route renders without falling through to the 404 page', async (
   test.setTimeout(120000);
   const { context, page } = await openRoleContext(browser, 'superadmin');
   const pageErrors = [];
+  const consoleErrors = [];
+  const apiFailures = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  page.on('requestfailed', (request) => {
+    const reason = request.failure()?.errorText || '';
+    if (request.url().includes('/api/') && !reason.includes('ERR_ABORTED')) apiFailures.push(`${request.method()} ${request.url()}: ${reason}`);
+  });
+  page.on('response', (response) => {
+    if (response.url().includes('/api/') && response.status() >= 500) apiFailures.push(`${response.request().method()} ${response.url()}: HTTP ${response.status()}`);
+  });
 
   try {
     for (const route of navigationPaths) {
@@ -226,6 +264,8 @@ test('every page route renders without falling through to the 404 page', async (
     await expect(technician.page).toHaveURL(/\/service-dashboard$/);
     await expect(technician.page.getByText('Page not found')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+    expect(apiFailures).toEqual([]);
   } finally {
     await closeContexts(technician.context);
   }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import api from '../api/client.js';
 
 /**
@@ -9,6 +9,18 @@ export default function StockItemModal({ resource, item, onClose, onSaved }) {
   const isEdit = Boolean(item);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    if (resource !== 'accessories') return;
+    let active = true;
+    api.get('/assets/configuration').then(({ data }) => {
+      if (active) setCategories(data.configuration?.assetCategories || []);
+    }).catch(() => {
+      if (active) setError('Could not load configured categories.');
+    });
+    return () => { active = false; };
+  }, [resource]);
 
   const [form, setForm] = useState({
     name: item?.name || '',
@@ -77,8 +89,12 @@ export default function StockItemModal({ resource, item, onClose, onSaved }) {
             <Field label="Name" fullWidth>
               <input value={form.name} onChange={handleChange('name')} className="input h-[42px] rounded-xl border border-white/10 bg-white text-[#0f172a]" required />
             </Field>
-            <Field label="Category">
-              <input value={form.category} onChange={handleChange('category')} className="input h-[42px] rounded-xl border border-white/10 bg-white text-[#0f172a]" />
+            <Field label={resource === 'accessories' ? 'Category' : 'Category'}>
+              {resource === 'accessories' ? <select value={form.category} onChange={handleChange('category')} className="input h-[42px] rounded-xl border border-white/10 bg-white text-[#0f172a]" required>
+                <option value="">Select category</option>
+                {form.category && !categories.includes(form.category) && <option value={form.category}>{form.category}</option>}
+                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select> : <input value={form.category} onChange={handleChange('category')} className="input h-[42px] rounded-xl border border-white/10 bg-white text-[#0f172a]" />}
             </Field>
             <Field label="Manufacturer">
               <input value={form.manufacturer} onChange={handleChange('manufacturer')} className="input h-[42px] rounded-xl border border-white/10 bg-white text-[#0f172a]" />

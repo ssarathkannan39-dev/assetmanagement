@@ -22,8 +22,15 @@ test('admin signs in, completes asset CRUD, and signs out at desktop and mobile 
   await expect(page.getByRole('heading', { name: 'E2E Lifecycle Laptop' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Edit' }).click();
-  await page.getByPlaceholder('MacBook Pro 14"').fill('E2E Updated Laptop');
+  const assetNameInput = page.getByPlaceholder('MacBook Pro 14"');
+  await assetNameInput.fill('E2E Updated Laptop');
+  await expect(assetNameInput).toHaveValue('E2E Updated Laptop');
+  const updateRequest = page.waitForRequest((request) => request.url().includes('/api/assets/') && request.method() === 'PUT');
+  const updateResponse = page.waitForResponse((response) => response.url().includes('/api/assets/') && response.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Save Changes' }).click();
+  expect((await updateRequest).postDataJSON().name).toBe('E2E Updated Laptop');
+  const saved = await (await updateResponse).json();
+  expect(saved.asset.name).toBe('E2E Updated Laptop');
   await expect(page.getByRole('heading', { name: 'E2E Updated Laptop' })).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });

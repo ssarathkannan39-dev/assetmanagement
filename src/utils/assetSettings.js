@@ -5,3 +5,5 @@ export const ASSET_STATUSES = ['pending_deployment', 'available', 'assigned', 'i
 export const getAssetStatusLabel = (status, labels = []) => (
   labels.find((item) => item.status === status)?.label || String(status || '').replace(/_/g, ' ')
 );
+
+export const getAssetStatusColor = (status, labels = []) => labels.find((item) => item.status === status)?.color || '';
